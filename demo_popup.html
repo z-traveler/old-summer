@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>旧暑 / 立体纸艺侧俯视样板 · 奶奶家老屋</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #1c2230;
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      user-select: none;
+    }
+    #gl-canvas { display: block; width: 100%; height: 100%; }
+
+    /* 微缩立体书移轴景深柔焦（上下边缘虚化，中间主体清晰） */
+    .tilt-shift-top, .tilt-shift-bottom {
+      position: fixed; left: 0; right: 0; pointer-events: none; z-index: 2;
+      backdrop-filter: blur(2.6px);
+      -webkit-backdrop-filter: blur(2.6px);
+    }
+    .tilt-shift-top {
+      top: 0; height: 22vh;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0) 100%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0) 100%);
+    }
+    .tilt-shift-bottom {
+      bottom: 0; height: 18vh;
+      mask-image: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0) 100%);
+      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0) 100%);
+    }
+
+    /* 极简牛皮纸控件条 */
+    .hud-bar {
+      position: fixed; top: 14px; left: 16px; z-index: 10;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      padding: 8px 12px;
+      background: rgba(247, 239, 222, 0.92);
+      border: 1.5px solid rgba(112, 86, 58, 0.45);
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(24, 28, 42, 0.24);
+      color: #463222;
+      font-size: 13px;
+    }
+    .hud-title { font-weight: 700; margin-right: 4px; }
+    .btn {
+      padding: 5px 11px;
+      border: 1px solid rgba(112, 86, 58, 0.42);
+      border-radius: 8px;
+      background: #efe3ca;
+      color: #422e1f;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.08s;
+    }
+    .btn:hover { background: #e6d5b2; }
+    .btn:active { transform: translateY(1px); }
+    .btn.active {
+      background: #6b4930;
+      color: #fbf4e4;
+      border-color: #543722;
+    }
+    .hint-pill {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+      padding: 7px 16px;
+      background: rgba(32, 34, 48, 0.72);
+      color: #f4ebd8;
+      border-radius: 20px;
+      font-size: 12.5px;
+      letter-spacing: 0.3px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+  <div class="tilt-shift-top"></div>
+  <div class="tilt-shift-bottom"></div>
+
+  <div class="hud-bar">
+    <span class="hud-title">立体书侧俯视样板 · 奶奶家老屋</span>
+    <button id="btn-day" class="btn active">暖阳午后</button>
+    <button id="btn-dusk" class="btn">黄昏亮灯</button>
+    <button id="btn-fold" class="btn">立体书翻起演示</button>
+  </div>
+
+  <div class="hint-pill">WASD / 方向键 / 点击地面走动 · 右键或左键拖拽微调侧视角 · 滚轮缩放</div>
+
+  <script src="./web/lib/three.min.js"></script>
+  <script>
+  (function () {
+    "use strict";
+
+    // --- 随机与绘图小工具 ---
+    function rngSeed(seed) {
+      let s = (seed >>> 0) || 1;
+      return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    function makeCanvas(w, h, fn) {
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+      fn(ctx, w, h);
+      return c;
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function addPaperGrain(ctx, w, h, strength = 0.08, seed = 42) {
+      const rand = rngSeed(seed);
+      ctx.save();
+      for (let i = 0; i < Math.floor((w * h) / 420); i++) {
+        const x = rand() * w, y = rand() * h;
+        const len = 3 + rand() * 11;
+        const a = rand() * Math.PI * 2;
+        ctx.strokeStyle = rand() > 0.5
+          ? `rgba(255, 250, 236, ${strength})`
+          : `rgba(116, 92, 68, ${strength * 0.85})`;
+        ctx.lineWidth = 0.7 + rand() * 0.7;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 为透明剪纸轮廓外扩一圈暖白厚卡纸切边（立体书灵魂）
+    function addCutoutBorder(srcCanvas, borderPx = 5, borderColor = "#f4ebd6") {
+      const w = srcCanvas.width, h = srcCanvas.height;
+      return makeCanvas(w, h, (ctx) => {
+        // 环形多次偏移描出厚实卡纸白边
+        const off = document.createElement("canvas");
+        off.width = w; off.height = h;
+        const octx = off.getContext("2d");
+        octx.drawImage(srcCanvas, 0, 0);
+        octx.globalCompositeOperation = "source-in";
+        octx.fillStyle = borderColor;
+        octx.fillRect(0, 0, w, h);
+
+        const steps = 16;
+        for (let i = 0; i < steps; i++) {
+          const ang = (i / steps) * Math.PI * 2;
+          ctx.drawImage(off, Math.cos(ang) * borderPx, Math.sin(ang) * borderPx);
+        }
+        ctx.drawImage(off, 0, 0);
+        ctx.drawImage(srcCanvas, 0, 0);
+      });
+    }
+
+    function toCanvasTex(canvas, srgb = true) {
+      const t = new THREE.CanvasTexture(canvas);
+      if (srgb) t.encoding = THREE.sRGBEncoding;
+      t.anisotropy = 4;
+      return t;
+    }
+
+    // --- 1. 渲染器、舞台场景与 38° 侧俯视摄像机 ---
+    const canvasEl = document.getElementById("gl-canvas");
+    const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    const BG_DAY = new THREE.Color(0xcfd9c6);
+    const BG_DUSK = new THREE.Color(0x1f2b48);
+    scene.background = BG_DAY.clone();
+    scene.fog = new THREE.FogExp2(0xcfd9c6, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.2, 120);
+    function onResize() {
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener("resize", onResize);
+    onResize();
+
+    // --- 2. 主光、天光补光与夜间屋窗暖光 ---
+    const hemiLight = new THREE.HemisphereLight(0xd2e4f4, 0x556488, 0.68);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xffeed0, 1.48);
+    sunLight.position.set(-10, 14, 7);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 42;
+    const dCam = 12;
+    sunLight.shadow.camera.left = -dCam;
+    sunLight.shadow.camera.right = dCam;
+    sunLight.shadow.camera.top = dCam;
+    sunLight.shadow.camera.bottom = -dCam;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    // 夜晚从堂屋敞开木门与双窗溢出的暖橙光
+    const doorSpillLight = new THREE.PointLight(0xff9430, 0, 11, 1.4);
+    doorSpillLight.position.set(0, 1.35, 0.15);
+    scene.add(doorSpillLight);
+
+    // --- 3. 立体书书页地面纹理（石板沃场 + 横土路 + 水田边缘 + 纸张底纹） ---
+    const pageCanvas = makeCanvas(1024, 1024, (ctx, w, h) => {
+      const rand = rngSeed(2005);
+      // 书页温暖厚卡纸基底（远景绿草地）
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0.0, "#7ea24a");
+      bg.addColorStop(0.55, "#749844");
+      bg.addColorStop(1.0, "#63883d");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // 书页折痕（轻微中缝质感）
+      const crease = ctx.createLinearGradient(0, h * 0.56, 0, h * 0.62);
+      crease.addColorStop(0, "rgba(48, 44, 62, 0)");
+      crease.addColorStop(0.5, "rgba(48, 44, 62, 0.14)");
+      crease.addColorStop(1, "rgba(48, 44, 62, 0)");
+      ctx.fillStyle = crease;
+      ctx.fillRect(0, h * 0.56, w, h * 0.06);
+
+      // 奶奶家沃场夯土底 + 手铺错落石板（覆盖 z ≈ -1.6 .. +3.2，对应画布 y ≈ 0.34..0.64）
+      const yx0 = w * 0.24, yy0 = h * 0.34, yw = w * 0.52, yh = h * 0.30;
+      ctx.fillStyle = "#c99f62";
+      roundRect(ctx, yx0 - 12, yy0 - 8, yw + 24, yh + 16, 16);
+      ctx.fill();
+      ctx.fillStyle = "#d4ae72";
+      roundRect(ctx, yx0, yy0, yw, yh, 12);
+      ctx.fill();
+
+      const slabs = ["#dec496", "#d2b584", "#c5a776", "#d8be90"];
+      for (let ry = yy0 + 10, ri = 0; ry < yy0 + yh - 14; ry += 26, ri++) {
+        const off = (ri % 2) * 18;
+        for (let rx = yx0 + 12 - off; rx < yx0 + yw - 18; rx += 38) {
+          const sw = 32 + Math.floor(rand() * 8);
+          const sh = 21 + Math.floor(rand() * 4);
+          const cx = Math.max(yx0 + 8, rx);
+          const cw = Math.min(yx0 + yw - 8 - cx, sw);
+          if (cw < 16) continue;
+          ctx.fillStyle = "rgba(124, 98, 68, 0.30)";
+          roundRect(ctx, cx - 1, ry - 1, cw + 2, sh + 2, 3);
+          ctx.fill();
+          ctx.fillStyle = slabs[Math.floor(rand() * slabs.length)];
+          roundRect(ctx, cx, ry, cw, sh, 3);
+          ctx.fill();
+        }
+      }
+
+      // 屋后沙土小路
+      ctx.fillStyle = "#dec08a";
+      roundRect(ctx, w * 0.26, h * 0.14, w * 0.48, h * 0.08, 12);
+      ctx.fill();
+
+      // 中段东西向暖金土路（z ≈ +3.6 .. +5.4 -> y ≈ 0.65..0.77）
+      ctx.fillStyle = "#cf9b56";
+      ctx.fillRect(0, h * 0.65, w, h * 0.12);
+      ctx.fillStyle = "#e8bc72";
+      ctx.fillRect(0, h * 0.675, w, h * 0.07);
+      // 纵向南下小路入口
+      ctx.fillStyle = "#dfa85e";
+      ctx.fillRect(w * 0.45, h * 0.75, w * 0.10, h * 0.25);
+
+      // 南缘两片水田露边（提示水田在土路南边）
+      for (const [px0, pw] of [[w * 0.06, w * 0.35], [w * 0.59, w * 0.35]]) {
+        const pg = ctx.createLinearGradient(px0, h * 0.81, px0, h);
+        pg.addColorStop(0, "#5e8670");
+        pg.addColorStop(0.5, "#9ec46a");
+        pg.addColorStop(1, "#cfe092");
+        ctx.fillStyle = pg;
+        roundRect(ctx, px0, h * 0.81, pw, h * 0.18, 10);
+        ctx.fill();
+        ctx.strokeStyle = "#8a7a48";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+
+      addPaperGrain(ctx, w, h, 0.09, 2005);
+    });
+
+    const pageMat = new THREE.MeshStandardMaterial({
+      map: toCanvasTex(pageCanvas),
+      roughness: 0.94,
+      metalness: 0
+    });
+    const pageGeo = new THREE.BoxGeometry(20, 0.24, 20);
+    const pageMesh = new THREE.Mesh(pageGeo, [
+      new THREE.MeshStandardMaterial({ color: 0xe8dcc2, roughness: 0.92 }),
+      new THREE.MeshStandardMaterial({ color: 0xe8dcc2, roughness: 0.92 }),
+      pageMat,
+      new THREE.MeshStandardMaterial({ color: 0xd4c6aa, roughness: 0.95 }),
+      new THREE.MeshStandardMaterial({ color: 0xdfd1b4, roughness: 0.92 }),
+      new THREE.MeshStandardMaterial({ color: 0xdfd1b4, roughness: 0.92 })
+    ]);
+    pageMesh.position.y = -0.12;
+    pageMesh.receiveShadow = true;
+    scene.add(pageMesh);
+
+    // 立体书底部淡淡桌面投影
+    const tableGeo = new THREE.PlaneGeometry(60, 60);
+    const tableMat = new THREE.MeshBasicMaterial({ color: 0x1a202c });
+    const tableMesh = new THREE.Mesh(tableGeo, tableMat);
+    tableMesh.rotation.x = -Math.PI * 0.5;
+    tableMesh.position.y = -0.25;
+    scene.add(tableMesh);
+
+    // 收集所有带地脚铰链（hinge）的立体部件，用于“立体书翻起演示”
+    const popHinges = [];
+    function createHinge(x, z, restRotX = 0) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.x = restRotX;
+      g.userData.restRotX = restRotX;
+      scene.add(g);
+      popHinges.push(g);
+      return g;
+    }
+
+    // --- 4. 核心小部件 1：立体纸片折叠《奶奶家老屋》 ---
+    const houseHinge = createHinge(0, -1.8, 0);
+
+    // 4a. 正面老墙 + 敞开堂屋门 + 窗 + 红鞭炮 + 柴火辣椒
+    const wallFrontCanvas = makeCanvas(640, 300, (ctx, w, h) => {
+      const rand = rngSeed(640);
+      // 泛暖白灰墙
+      const wg = ctx.createLinearGradient(0, 0, 0, h);
+      wg.addColorStop(0.0, "#f3e7ce");
+      wg.addColorStop(0.62, "#e4d5b7");
+      wg.addColorStop(1.0, "#d6c6a8");
+      ctx.fillStyle = wg;
+      ctx.fillRect(0, 0, w, h);
+
+      // 石砌防潮墙裙
+      ctx.fillStyle = "#878a82";
+      ctx.fillRect(0, 198, w, h - 198);
+      for (let by = 202; by < h - 8; by += 20) {
+        const off = ((by - 202) / 20) % 2 === 0 ? 0 : 22;
+        for (let bx = off; bx < w; bx += 44) {
+          ctx.fillStyle = rand() > 0.5 ? "rgba(164, 166, 154, 0.38)" : "rgba(86, 92, 92, 0.28)";
+          roundRect(ctx, bx + 2, by, 39, 16, 2);
+          ctx.fill();
+        }
+      }
+
+      // 檐下冷蓝紫阴影带
+      ctx.fillStyle = "rgba(44, 54, 92, 0.32)";
+      ctx.fillRect(0, 0, w, 34);
+
+      // 深茶木横梁与四根立柱 + 石柱础
+      ctx.fillStyle = "#5c3924";
+      ctx.fillRect(0, 0, w, 16);
+      for (const px of [12, 188, 434, w - 30]) {
+        ctx.fillStyle = "#4d2f1d";
+        ctx.fillRect(px, 12, 18, h - 22);
+        ctx.fillStyle = "#7d4f32";
+        ctx.fillRect(px, 12, 7, h - 22);
+        ctx.fillStyle = "#adafa6";
+        roundRect(ctx, px - 3, h - 14, 24, 14, 2);
+        ctx.fill();
+      }
+
+      // 中央敞开堂屋门（门内幽深、双开木门扇、铁环、鞭炮）
+      ctx.fillStyle = "#192132";
+      ctx.fillRect(268, 48, 104, h - 48);
+      for (const [dx, flip] of [[242, 0], [372, 1]]) {
+        ctx.fillStyle = "#694128";
+        ctx.fillRect(dx, 48, 28, h - 52);
+        ctx.fillStyle = flip ? "#4e2f1c" : "#805234";
+        ctx.fillRect(dx + (flip ? 21 : 0), 48, 7, h - 52);
+      }
+      ctx.strokeStyle = "#342216";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(262, 168, 5, 0, Math.PI * 2);
+      ctx.arc(378, 168, 5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 艳红挂鞭
+      ctx.fillStyle = "#e03a28";
+      for (let i = 0; i < 8; i++) ctx.fillRect(362, 54 + i * 11, 8, 8);
+
+      // 左窗下柴火与右窗下辣椒竹匾
+      for (let i = 0; i < 14; i++) {
+        const lx = 44 + (i % 7) * 14 - Math.floor(i / 7) * 4;
+        const ly = h - 12 - Math.floor(i / 7) * 11;
+        ctx.fillStyle = i % 2 === 0 ? "#855a38" : "#684327";
+        ctx.beginPath(); ctx.arc(lx, ly, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#d4b07c";
+        ctx.beginPath(); ctx.arc(lx - 1.5, ly - 1.5, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = "#b88a4a";
+      ctx.beginPath(); ctx.ellipse(530, h - 14, 38, 10, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#d43624";
+      ctx.beginPath(); ctx.ellipse(530, h - 18, 30, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+      // 立体纸边描框
+      ctx.strokeStyle = "#f4ebd6";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, w - 6, h - 6);
+      addPaperGrain(ctx, w, h, 0.08, 640);
+    });
+
+    // 侧墙（山墙梯形/矩形 + 屋顶山尖）贴图
+    const wallSideCanvas = makeCanvas(256, 300, (ctx, w, h) => {
+      ctx.fillStyle = "#dfd0b2";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#82857d";
+      ctx.fillRect(0, 198, w, h - 198);
+      ctx.fillStyle = "rgba(44, 54, 92, 0.24)";
+      ctx.fillRect(0, 0, w, 28);
+      ctx.strokeStyle = "#f4ebd6";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, w - 6, h - 6);
+      addPaperGrain(ctx, w, h, 0.08, 256);
+    });
+
+    const houseW = 5.4, houseH = 2.35, houseD = 3.0;
+    const cardboardEdgeMat = new THREE.MeshStandardMaterial({ color: 0xf2e8d2, roughness: 0.90 });
+    const wallSideMat = new THREE.MeshStandardMaterial({ map: toCanvasTex(wallSideCanvas), roughness: 0.92 });
+    const wallFrontMat = new THREE.MeshStandardMaterial({ map: toCanvasTex(wallFrontCanvas), roughness: 0.92 });
+
+    // 主体箱体（侧面可见山墙深度，前面是正立面贴图）
+    const bodyGeo = new THREE.BoxGeometry(houseW, houseH, houseD);
+    const bodyMesh = new THREE.Mesh(bodyGeo, [
+      wallSideMat, // +X
+      wallSideMat, // -X
+      cardboardEdgeMat,
+      cardboardEdgeMat,
+      wallFrontMat, // +Z 正面
+      wallSideMat   // -Z 背面
+    ]);
+    bodyMesh.position.set(0, houseH * 0.5, 0);
+    bodyMesh.castShadow = true;
+    bodyMesh.receiveShadow = true;
+    houseHinge.add(bodyMesh);
+
+    // 门厅发光内底 + 两个可发光木格窗卡片（贴于正墙前，黄昏亮灯模式发暖橙光）
+    const windowGlowMat = new THREE.MeshStandardMaterial({
+      color: 0x1e2636,
+      emissive: 0xff7814,
+      emissiveIntensity: 0.0,
+      roughness: 0.78
+    });
+    const doorGlowMat = new THREE.MeshStandardMaterial({
+      color: 0x101522,
+      emissive: 0xff8224,
+      emissiveIntensity: 0.0,
+      roughness: 0.92
+    });
+    const doorPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.85), doorGlowMat);
+    doorPlane.position.set(0, 0.95, houseD * 0.5 + 0.015);
+    houseHinge.add(doorPlane);
+
+    function addLatticeWindow(wx) {
+      const g = new THREE.Group();
+      g.position.set(wx, 1.32, houseD * 0.5 + 0.02);
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.62), windowGlowMat);
+      g.add(pane);
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x5c3924, roughness: 0.9 });
+      const barTop = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.06, 0.04), frameMat);
+      barTop.position.y = 0.31;
+      const barBot = barTop.clone(); barBot.position.y = -0.31;
+      const barMidH = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.035, 0.03), frameMat);
+      const barL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.68, 0.04), frameMat);
+      barL.position.x = -0.39;
+      const barR = barL.clone(); barR.position.x = 0.39;
+      const barMidV1 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.62, 0.03), frameMat);
+      barMidV1.position.x = -0.14;
+      const barMidV2 = barMidV1.clone(); barMidV2.position.x = 0.14;
+      g.add(barTop, barBot, barMidH, barL, barR, barMidV1, barMidV2);
+      houseHinge.add(g);
+    }
+    addLatticeWindow(-1.58);
+    addLatticeWindow(1.58);
+
+    // 4b. 山墙双侧三角屋脊填充（防止侧俯视看到屋顶下空洞）
+    const gableShape = new THREE.Shape();
+    gableShape.moveTo(-houseD * 0.5, 0);
+    gableShape.lineTo(houseD * 0.5, 0);
+    gableShape.lineTo(0, 1.18);
+    gableShape.closePath();
+    const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: houseW - 0.02, bevelEnabled: false });
+    gableGeo.rotateY(Math.PI * 0.5);
+    gableGeo.translate(-(houseW - 0.02) * 0.5, houseH, 0);
+    const gableMesh = new THREE.Mesh(gableGeo, wallSideMat);
+    gableMesh.castShadow = true;
+    gableMesh.receiveShadow = true;
+    houseHinge.add(gableMesh);
+
+    // 4c. 折叠小青瓦人字屋顶（厚卡纸板 + 暖白卡纸切边）
+    const roofCanvas = makeCanvas(640, 256, (ctx, w, h) => {
+      const rand = rngSeed(990);
+      const rg = ctx.createLinearGradient(0, 0, w, h);
+      rg.addColorStop(0.0, "#7c8082");
+      rg.addColorStop(0.45, "#535d6c");
+      rg.addColorStop(1.0, "#384353");
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, w, h);
+
+      for (let x = 8; x < w - 8; x += 14) {
+        ctx.fillStyle = rand() > 0.25 ? "rgba(182, 174, 152, 0.34)" : "rgba(154, 150, 136, 0.22)";
+        ctx.fillRect(x, 0, 4, h);
+        ctx.fillStyle = "rgba(28, 36, 52, 0.44)";
+        ctx.fillRect(x + 8, 0, 5, h);
+      }
+      for (let y = 18; y < h - 8; y += 18) {
+        ctx.fillStyle = "rgba(26, 32, 48, 0.28)";
+        ctx.fillRect(0, y, w, 2.5);
+        ctx.fillStyle = "rgba(218, 214, 196, 0.14)";
+        ctx.fillRect(0, y + 2.5, w, 1.5);
+      }
+      // 夏日苔绿点缀
+      for (let m = 0; m < 14; m++) {
+        ctx.fillStyle = "rgba(116, 142, 68, 0.26)";
+        ctx.beginPath();
+        ctx.ellipse(30 + rand() * (w - 60), 20 + rand() * (h - 40), 10 + rand() * 14, 5 + rand() * 6, rand(), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      addPaperGrain(ctx, w, h, 0.07, 990);
+    });
+    const roofFaceMat = new THREE.MeshStandardMaterial({ map: toCanvasTex(roofCanvas), roughness: 0.88 });
+    const roofW = houseW + 0.58;
+    const roofSlopeLen = 2.08;
+    const roofAngle = Math.atan2(1.18, houseD * 0.5);
+    const roofSlabGeo = new THREE.BoxGeometry(roofW, 0.07, roofSlopeLen);
+    const roofMats = [cardboardEdgeMat, cardboardEdgeMat, roofFaceMat, cardboardEdgeMat, cardboardEdgeMat, cardboardEdgeMat];
+
+    const frontRoof = new THREE.Mesh(roofSlabGeo, roofMats);
+    frontRoof.rotation.x = roofAngle;
+    frontRoof.position.set(0, houseH + 1.18 - Math.sin(roofAngle) * (roofSlopeLen * 0.5) + 0.04, Math.cos(roofAngle) * (roofSlopeLen * 0.5) - 0.02);
+    frontRoof.castShadow = true;
+    frontRoof.receiveShadow = true;
+    houseHinge.add(frontRoof);
+
+    const backRoof = new THREE.Mesh(roofSlabGeo, roofMats);
+    backRoof.rotation.x = -roofAngle;
+    backRoof.position.set(0, houseH + 1.18 - Math.sin(roofAngle) * (roofSlopeLen * 0.5) + 0.04, -Math.cos(roofAngle) * (roofSlopeLen * 0.5) + 0.02);
+    backRoof.castShadow = true;
+    backRoof.receiveShadow = true;
+    houseHinge.add(backRoof);
+
+    // 屋脊条
+    const ridgeMesh = new THREE.Mesh(new THREE.BoxGeometry(roofW + 0.06, 0.10, 0.14), new THREE.MeshStandardMaterial({ color: 0x3b4554, roughness: 0.9 }));
+    ridgeMesh.position.set(0, houseH + 1.22, 0);
+    ridgeMesh.castShadow = true;
+    houseHinge.add(ridgeMesh);
+
+    // 门前多层石台阶
+    const stepBase = new THREE.Mesh(new THREE.BoxGeometry(houseW + 0.25, 0.12, 0.65), new THREE.MeshStandardMaterial({ color: 0xaeb0a6, roughness: 0.94 }));
+    stepBase.position.set(0, 0.06, houseD * 0.5 + 0.30);
+    stepBase.receiveShadow = true;
+    const doorStep = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.10, 0.42), new THREE.MeshStandardMaterial({ color: 0xc2bfb0, roughness: 0.94 }));
+    doorStep.position.set(0, 0.05, houseD * 0.5 + 0.72);
+    doorStep.receiveShadow = true;
+    houseHinge.add(stepBase, doorStep);
+
+    // --- 5. 核心小部件 2：分层纸片立起《院前枣树》 + 小部件 3：《青石水井》 + 剪纸草丛 ---
+    function makeCutoutMesh(tex, w, h, alphaTest = 0.42) {
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        alphaTest,
+        side: THREE.DoubleSide,
+        roughness: 0.92,
+        metalness: 0
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = false;
+      mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
+        depthPacking: THREE.RGBADepthPacking,
+        map: tex,
+        alphaTest
+      });
+      return mesh;
+    }
+
+    // 5a. 立体纸片枣树（双层错位交叠纸片 + 暖白剪纸边）
+    const jujubeRaw = makeCanvas(256, 280, (ctx, w, h) => {
+      const rand = rngSeed(771);
+      // 树干
+      ctx.fillStyle = "#6c4830";
+      ctx.beginPath();
+      ctx.moveTo(w * 0.44, h - 10);
+      ctx.quadraticCurveTo(w * 0.47, h * 0.65, w * 0.46, h * 0.48);
+      ctx.lineTo(w * 0.55, h * 0.48);
+      ctx.quadraticCurveTo(w * 0.53, h * 0.66, w * 0.57, h - 10);
+      ctx.closePath();
+      ctx.fill();
+      // 左上受光树干高光
+      ctx.fillStyle = "#8c6142";
+      ctx.fillRect(w * 0.46, h * 0.52, 6, h * 0.40);
+
+      // 树冠多簇厚涂叶团（背阴深绿 -> 中调油绿 -> 左上暖黄绿）
+      const blobs = [
+        [128, 128, 64, "#3b6e35"], [84, 118, 46, "#437939"], [174, 120, 44, "#396834"],
+        [128, 86, 56, "#5c9742"], [86, 98, 40, "#6ca848"], [168, 102, 38, "#528c3e"],
+        [108, 66, 38, "#94c04a"], [146, 72, 34, "#82b444"], [78, 82, 26, "#a6cf52"]
+      ];
+      for (const [bx, by, r, col] of blobs) {
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
+      }
+      // 零星小枣果
+      for (let i = 0; i < 14; i++) {
+        ctx.fillStyle = i % 2 === 0 ? "#c84632" : "#df5a3a";
+        ctx.beginPath();
+        ctx.arc(64 + rand() * 128, 56 + rand() * 96, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      addPaperGrain(ctx, w, h, 0.06, 771);
+    });
+    const jujubeBordered = addCutoutBorder(jujubeRaw, 5, "#f5ecd8");
+    const jujubeTex = toCanvasTex(jujubeBordered);
+
+    const treeHinge = createHinge(2.05, 2.75, 0);
+    const treeFront = makeCutoutMesh(jujubeTex, 2.25, 2.46);
+    treeFront.position.y = 1.21;
+    const treeCross = makeCutoutMesh(jujubeTex, 2.05, 2.38);
+    treeCross.position.set(0.05, 1.17, -0.05);
+    treeCross.rotation.y = Math.PI * 0.28;
+    treeHinge.add(treeFront, treeCross);
+
+    // 5b. 立体纸片青石水井（8 边井筒 + 深青井水 + 木桶）
+    const wellWallCanvas = makeCanvas(256, 128, (ctx, w, h) => {
+      ctx.fillStyle = "#868b86";
+      ctx.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 32) {
+        for (let x = 0; x < w; x += 48) {
+          ctx.fillStyle = (x + y) % 64 === 0 ? "#9c9d92" : "#707882";
+          roundRect(ctx, x + 2, y + 2, 44, 28, 3);
+          ctx.fill();
+        }
+      }
+      addPaperGrain(ctx, w, h, 0.07, 128);
+    });
+    const wellHinge = createHinge(3.15, 0.95, 0);
+    const wellBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.46, 0.50, 0.56, 12, 1, true),
+      new THREE.MeshStandardMaterial({ map: toCanvasTex(wellWallCanvas), roughness: 0.92, side: THREE.DoubleSide })
+    );
+    wellBody.position.y = 0.28;
+    wellBody.castShadow = true;
+    wellBody.receiveShadow = true;
+    const wellRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.43, 0.075, 8, 18),
+      new THREE.MeshStandardMaterial({ color: 0xc2bdae, roughness: 0.92 })
+    );
+    wellRim.rotation.x = Math.PI * 0.5;
+    wellRim.position.y = 0.55;
+    wellRim.castShadow = true;
+    const wellWater = new THREE.Mesh(
+      new THREE.CircleGeometry(0.40, 18),
+      new THREE.MeshStandardMaterial({ color: 0x266c78, roughness: 0.28 })
+    );
+    wellWater.rotation.x = -Math.PI * 0.5;
+    wellWater.position.y = 0.52;
+    const wellBucket = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.12, 0.22, 10),
+      new THREE.MeshStandardMaterial({ color: 0x9a653c, roughness: 0.9 })
+    );
+    wellBucket.position.set(0.56, 0.11, 0.14);
+    wellBucket.castShadow = true;
+    wellHinge.add(wellBody, wellRim, wellWater, wellBucket);
+
+    // 5c. 几簇立在院边和路边的小剪纸灌木/花草标签
+    const bushRaw = makeCanvas(128, 96, (ctx) => {
+      const pts = [[38, 66, 22, "#3c6f34"], [66, 56, 26, "#57923d"], [92, 68, 20, "#467d39"], [62, 62, 18, "#9ac448"]];
+      for (const [bx, by, r, col] of pts) {
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = "#fce792";
+      for (const [fx, fy] of [[44, 52], [74, 44], [86, 62]]) {
+        ctx.beginPath(); ctx.arc(fx, fy, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+    const bushTex = toCanvasTex(addCutoutBorder(bushRaw, 4, "#f4ebd6"));
+    for (const [bx, bz, sc] of [
+      [-3.5, 2.8, 0.95], [3.3, 2.7, 1.0], [-4.2, 4.9, 1.05], [3.9, 5.0, 0.92], [-2.8, -0.2, 0.85]
+    ]) {
+      const bh = createHinge(bx, bz, 0);
+      const bm = makeCutoutMesh(bushTex, 1.05 * sc, 0.78 * sc);
+      bm.position.y = 0.36 * sc;
+      bh.add(bm);
+    }
+
+    // --- 6. 主角立体纸片小女孩（复用 girl_albedo.png 8x6 序列帧 + 加白卡纸切边） ---
+    const girlState = {
+      x: 0.15, z: 1.45,
+      facing: "front",
+      facingLeft: false,
+      walking: false,
+      animT: 0,
+      walkTarget: null
+    };
+    const girlHinge = createHinge(girlState.x, girlState.z, 0);
+    let girlTex = null;
+    let girlMesh = null;
+
+    const girlImg = new Image();
+    girlImg.onload = () => {
+      // 将原序列帧烘焙一圈 4px 暖白卡纸边
+      const bordered = makeCanvas(girlImg.width, girlImg.height, (ctx) => {
+        const tmp = document.createElement("canvas");
+        tmp.width = girlImg.width; tmp.height = girlImg.height;
+        const tctx = tmp.getContext("2d");
+        tctx.drawImage(girlImg, 0, 0);
+        tctx.globalCompositeOperation = "source-in";
+        tctx.fillStyle = "#f5edd8";
+        tctx.fillRect(0, 0, tmp.width, tmp.height);
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          ctx.drawImage(tmp, Math.cos(a) * 4, Math.sin(a) * 4);
+        }
+        ctx.drawImage(girlImg, 0, 0);
+      });
+      girlTex = toCanvasTex(bordered);
+      girlTex.wrapS = THREE.RepeatWrapping;
+      girlTex.wrapT = THREE.RepeatWrapping;
+      girlTex.repeat.set(1 / 8, 1 / 6);
+      girlTex.offset.set(0, 5 / 6);
+
+      girlMesh = makeCutoutMesh(girlTex, 1.38, 1.38, 0.38);
+      // 256x256 脚底位于 231px (约底部留白 10%) -> 稍微下沉让脚落紧石板
+      girlMesh.position.y = 0.56;
+      girlHinge.add(girlMesh);
+    };
+    girlImg.src = "./assets/2d/characters/girl_albedo.png";
+
+    // 黄昏萤火虫粒子
+    const fireflies = [];
+    const ffGeo = new THREE.SphereGeometry(0.045, 6, 6);
+    const ffMat = new THREE.MeshBasicMaterial({ color: 0xddf878 });
+    for (let i = 0; i < 16; i++) {
+      const m = new THREE.Mesh(ffGeo, ffMat);
+      m.position.set((Math.random() - 0.5) * 11, 0.4 + Math.random() * 1.4, 0.5 + Math.random() * 6.5);
+      m.visible = false;
+      m.userData = { bx: m.position.x, by: m.position.y, bz: m.position.z, phase: i * 0.8 };
+      scene.add(m);
+      fireflies.push(m);
+    }
+
+    // --- 7. 交互：WASD / 点击地面走动 + 拖拽微调侧俯视 + 滚轮缩放 + 模式切换 ---
+    const keys = {};
+    window.addEventListener("keydown", (e) => { keys[e.key.toLowerCase()] = true; });
+    window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+
+    let yawOffset = 0.28; // 默认约 16° 侧俯视偏移
+    let zoomScale = 1.0;
+    let dragging = false, dragMoved = false, lastDragX = 0;
+
+    canvasEl.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      dragMoved = false;
+      lastDragX = e.clientX;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastDragX;
+      if (Math.abs(dx) > 3) dragMoved = true;
+      yawOffset = Math.max(-0.65, Math.min(0.65, yawOffset - dx * 0.0045));
+      lastDragX = e.clientX;
+    });
+    window.addEventListener("pointerup", (e) => {
+      if (dragging && !dragMoved) {
+        const rect = canvasEl.getBoundingClientRect();
+        const ndc = new THREE.Vector2(
+          ((e.clientX - rect.left) / rect.width) * 2 - 1,
+          -((e.clientY - rect.top) / rect.height) * 2 + 1
+        );
+        const ray = new THREE.Raycaster();
+        ray.setFromCamera(ndc, camera);
+        const hits = ray.intersectObject(pageMesh);
+        if (hits.length > 0) {
+          const pt = hits[0].point;
+          girlState.walkTarget = {
+            x: Math.max(-6.8, Math.min(6.8, pt.x)),
+            z: Math.max(-0.1, Math.min(6.4, pt.z))
+          };
+        }
+      }
+      dragging = false;
+    });
+    canvasEl.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      zoomScale = Math.max(0.75, Math.min(1.40, zoomScale + e.deltaY * 0.0007));
+    }, { passive: false });
+
+    let isDusk = false;
+    let targetFold = 0;
+    let curFold = 0;
+
+    const btnDay = document.getElementById("btn-day");
+    const btnDusk = document.getElementById("btn-dusk");
+    const btnFold = document.getElementById("btn-fold");
+
+    function setLighting(dusk) {
+      isDusk = dusk;
+      btnDay.classList.toggle("active", !dusk);
+      btnDusk.classList.toggle("active", dusk);
+      if (dusk) {
+        scene.background.copy(BG_DUSK);
+        scene.fog.color.copy(BG_DUSK);
+        hemiLight.color.setHex(0x3a5a96);
+        hemiLight.groundColor.setHex(0x161f38);
+        hemiLight.intensity = 0.42;
+        sunLight.color.setHex(0x6b92d8);
+        sunLight.intensity = 0.48;
+        doorSpillLight.intensity = 3.2;
+        windowGlowMat.emissiveIntensity = 1.65;
+        doorGlowMat.emissiveIntensity = 0.48;
+      } else {
+        scene.background.copy(BG_DAY);
+        scene.fog.color.copy(BG_DAY);
+        hemiLight.color.setHex(0xd2e4f4);
+        hemiLight.groundColor.setHex(0x556488);
+        hemiLight.intensity = 0.68;
+        sunLight.color.setHex(0xffeed0);
+        sunLight.intensity = 1.48;
+        doorSpillLight.intensity = 0;
+        windowGlowMat.emissiveIntensity = 0;
+        doorGlowMat.emissiveIntensity = 0;
+      }
+      fireflies.forEach((f) => { f.visible = dusk; });
+    }
+    btnDay.addEventListener("click", () => setLighting(false));
+    btnDusk.addEventListener("click", () => setLighting(true));
+
+    let foldDemoPhase = 0; // 0=idle, 1=folding flat, 2=springing upright
+    btnFold.addEventListener("click", () => {
+      foldDemoPhase = 1;
+      targetFold = -Math.PI * 0.48;
+      setTimeout(() => {
+        foldDemoPhase = 2;
+        targetFold = 0;
+      }, 950);
+    });
+
+    // 碰撞限制（避免穿入屋墙或水井）
+    function canMove(x, z) {
+      if (x < -7.2 || x > 7.2 || z < -0.15 || z > 6.8) return false;
+      if (Math.hypot(x - 3.15, z - 0.95) < 0.78) return false; // 水井
+      if (Math.hypot(x - 2.05, z - 2.75) < 0.45) return false; // 枣树干
+      return true;
+    }
+
+    // --- 8. 主循环 ---
+    let lastT = performance.now();
+    let timeAcc = 0;
+    const camLook = new THREE.Vector3(0, 0.9, 0.2);
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastT) * 0.001, 0.05);
+      lastT = now;
+      timeAcc += dt;
+
+      // 立体书折页弹簧动画
+      curFold += (targetFold - curFold) * Math.min(1, dt * (foldDemoPhase === 1 ? 6 : 8));
+      for (const h of popHinges) {
+        h.rotation.x = h.userData.restRotX + curFold;
+      }
+
+      // 角色走动
+      let mx = 0, mz = 0;
+      if (keys["a"] || keys["arrowleft"]) mx -= 1;
+      if (keys["d"] || keys["arrowright"]) mx += 1;
+      if (keys["w"] || keys["arrowup"]) mz -= 1;
+      if (keys["s"] || keys["arrowdown"]) mz += 1;
+      if (mx !== 0 || mz !== 0) {
+        girlState.walkTarget = null;
+        const ln = Math.hypot(mx, mz);
+        mx /= ln; mz /= ln;
+      } else if (girlState.walkTarget) {
+        const dx = girlState.walkTarget.x - girlState.x;
+        const dz = girlState.walkTarget.z - girlState.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 0.12) girlState.walkTarget = null;
+        else { mx = dx / d; mz = dz / d; }
+      }
+
+      girlState.walking = Math.hypot(mx, mz) > 0.05;
+      if (girlState.walking) {
+        const spd = 2.8;
+        const nx = girlState.x + mx * spd * dt;
+        const nz = girlState.z + mz * spd * dt;
+        if (canMove(nx, nz)) { girlState.x = nx; girlState.z = nz; }
+        else if (canMove(nx, girlState.z)) girlState.x = nx;
+        else if (canMove(girlState.x, nz)) girlState.z = nz;
+        else girlState.walkTarget = null;
+
+        if (Math.abs(mx) > Math.abs(mz) * 0.72) {
+          girlState.facing = "side";
+          girlState.facingLeft = mx < 0;
+        } else if (mz < -0.1) {
+          girlState.facing = "back";
+          girlState.facingLeft = false;
+        } else {
+          girlState.facing = "front";
+          girlState.facingLeft = false;
+        }
+        girlState.animT += dt * 11;
+      } else {
+        girlState.animT += dt * 5.5;
+      }
+
+      girlHinge.position.set(girlState.x, 0, girlState.z);
+      if (girlTex && girlMesh) {
+        const row = (girlState.walking ? 3 : 0) +
+          (girlState.facing === "front" ? 0 : (girlState.facing === "side" ? 1 : 2));
+        const col = Math.floor(girlState.animT) % 8;
+        girlTex.repeat.x = girlState.facingLeft ? -1 / 8 : 1 / 8;
+        girlTex.offset.x = girlState.facingLeft ? (col + 1) / 8 : col / 8;
+        girlTex.offset.y = (5 - row) / 6;
+        // 纸片走动轻微起伏
+        girlMesh.position.y = 0.56 + (girlState.walking ? Math.abs(Math.sin(girlState.animT * 1.2)) * 0.035 : 0);
+      }
+
+      // 黄昏萤火虫飘飞
+      if (isDusk) {
+        for (const f of fireflies) {
+          const u = f.userData;
+          f.position.x = u.bx + Math.sin(timeAcc * 1.1 + u.phase) * 0.45;
+          f.position.y = u.by + Math.sin(timeAcc * 1.9 + u.phase) * 0.18;
+          f.position.z = u.bz + Math.cos(timeAcc * 0.9 + u.phase) * 0.35;
+        }
+      }
+
+      // 38° 侧俯视摄像机平滑跟随
+      const focusX = girlState.x * 0.38;
+      const focusZ = girlState.z * 0.38 - 0.1;
+      const radius = 12.6 * zoomScale;
+      const pitch = 0.66; // ~38° 俯仰
+      const camX = focusX + Math.sin(yawOffset) * Math.cos(pitch) * radius;
+      const camY = Math.sin(pitch) * radius;
+      const camZ = focusZ + Math.cos(yawOffset) * Math.cos(pitch) * radius;
+      camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 6));
+      camLook.lerp(new THREE.Vector3(focusX, 0.85, focusZ - 0.4), Math.min(1, dt * 6));
+      camera.lookAt(camLook);
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  })();
+  </script>
+</body>
+</html>
