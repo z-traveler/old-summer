@@ -570,104 +570,214 @@
     });
   }
 
-  // --- 水墨淡彩三开间青瓦老屋 ---
+  // --- 厚涂湖南小青瓦坡顶共用绘制辅助 ---
+  function paintClayTileRoof(ctx, xLeftTop, xRightTop, xLeftBot, xRightBot, yTop, yBot, seed = 101) {
+    const rand = rngSeed(seed);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(xLeftBot, yBot);
+    ctx.lineTo(xLeftTop, yTop);
+    ctx.lineTo(xRightTop, yTop);
+    ctx.lineTo(xRightBot, yBot);
+    ctx.closePath();
+
+    // 左上向阳暖灰褐 -> 右下冷蓝青瓦渐变
+    const rg = ctx.createLinearGradient(xLeftTop, yTop, xRightBot, yBot);
+    rg.addColorStop(0.0, "#7c8082");
+    rg.addColorStop(0.42, "#525c6b");
+    rg.addColorStop(1.0, "#384353");
+    ctx.fillStyle = rg;
+    ctx.fill();
+
+    ctx.save();
+    ctx.clip();
+    // 纵向小青瓦瓦垄与高光/槽影条纹
+    const xMin = Math.min(xLeftTop, xLeftBot) - 4;
+    const xMax = Math.max(xRightTop, xRightBot) + 4;
+    for (let x = xMin; x < xMax; x += 12) {
+      // 瓦背左缘受光暖高光
+      ctx.fillStyle = rand() > 0.25 ? "rgba(176, 168, 148, 0.34)" : "rgba(154, 150, 136, 0.22)";
+      ctx.fillRect(x, yTop + 4, 3.5, yBot - yTop);
+      // 瓦沟右侧冷蓝深影
+      ctx.fillStyle = "rgba(32, 40, 56, 0.44)";
+      ctx.fillRect(x + 7, yTop + 4, 4.5, yBot - yTop);
+    }
+    // 横向叠瓦错缝线
+    for (let y = yTop + 16; y < yBot - 6; y += 13) {
+      ctx.fillStyle = "rgba(30, 36, 52, 0.26)";
+      ctx.fillRect(xMin, y, xMax - xMin, 2);
+      ctx.fillStyle = "rgba(210, 206, 188, 0.14)";
+      ctx.fillRect(xMin, y + 2, xMax - xMin, 1.5);
+    }
+    // 点缀老瓦上的淡淡夏苔绿斑
+    for (let m = 0; m < 10; m++) {
+      const mx = xLeftTop + 16 + rand() * Math.max(20, xRightTop - xLeftTop - 32);
+      const my = yTop + 14 + rand() * Math.max(16, yBot - yTop - 24);
+      ctx.fillStyle = "rgba(116, 138, 68, 0.26)";
+      ctx.beginPath();
+      ctx.ellipse(mx, my, 8 + rand() * 12, 4 + rand() * 6, rand() * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // 右半坡额外冷蓝紫背光调
+    const shadeG = ctx.createLinearGradient(xLeftTop, yTop, xRightBot, yTop + 20);
+    shadeG.addColorStop(0.0, "rgba(255, 240, 204, 0.14)");
+    shadeG.addColorStop(0.55, "rgba(255, 240, 204, 0)");
+    shadeG.addColorStop(1.0, "rgba(38, 46, 82, 0.24)");
+    ctx.fillStyle = shadeG;
+    ctx.fillRect(xMin, yTop, xMax - xMin, yBot - yTop + 4);
+    ctx.restore();
+
+    // 屋脊灰瓦脊条与向阳高光脊线
+    ctx.fillStyle = "#313a47";
+    roundRect(ctx, xLeftTop - 3, yTop - 5, (xRightTop - xLeftTop) + 6, 10, 3);
+    ctx.fill();
+    ctx.fillStyle = "rgba(218, 212, 194, 0.42)";
+    ctx.fillRect(xLeftTop, yTop - 4, (xRightTop - xLeftTop) * 0.72, 2.5);
+
+    // 飞檐下沿厚重暗影唇边
+    ctx.strokeStyle = "rgba(32, 38, 56, 0.68)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(xLeftBot + 2, yBot);
+    ctx.lineTo(xRightBot - 2, yBot);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // --- 厚涂暖阳冷影三开间青瓦老屋（奶奶家正屋） ---
   function makeOldHouseExterior() {
     const w = 576, h = 296;
     const base = makeCanvas(w, h, (ctx) => {
-      // 柔和靛青投影
-      ctx.fillStyle = "rgba(38, 48, 70, 0.26)";
-      roundRect(ctx, 18, h - 30, w - 36, 28, 12);
+      const rand = rngSeed(576);
+      // 向右下投射的清透冷蓝紫墙体影
+      ctx.fillStyle = "rgba(54, 62, 106, 0.28)";
+      roundRect(ctx, 24, h - 30, w - 34, 28, 12);
       ctx.fill();
 
-      // 青石台阶与屋檐石台
-      ctx.fillStyle = "#9fa5ad";
+      // 青灰暖石檐阶与正门三块大石梯步
+      ctx.fillStyle = "#8a8e88";
       roundRect(ctx, 26, h - 46, w - 52, 22, 3);
       ctx.fill();
-      ctx.fillStyle = "#b5bbc2";
+      ctx.fillStyle = "#b8b5a6";
+      roundRect(ctx, 26, h - 46, w - 54, 14, 3);
+      ctx.fill();
+      for (let sx = 44; sx < w - 50; sx += 56) {
+        ctx.fillStyle = "rgba(74, 72, 68, 0.26)";
+        ctx.fillRect(sx, h - 45, 2, 19);
+      }
+      ctx.fillStyle = "#919690";
       roundRect(ctx, 240, h - 26, 96, 20, 3);
       ctx.fill();
-      inkStroke(ctx, [[242, h - 16], [334, h - 16]], "rgba(56, 46, 40, 0.45)", 1.4);
+      ctx.fillStyle = "#c4c1b2";
+      roundRect(ctx, 240, h - 26, 94, 11, 2);
+      ctx.fill();
 
-      // 泛暖老白灰墙 + 青灰防潮墙裙 + 水渍晕染
-      ctx.fillStyle = "#ebe0ca";
+      // 老白灰墙（上亮下陈旧水渍 + 块石防潮墙裙）
+      const wallG = ctx.createLinearGradient(36, 120, w - 36, 250);
+      wallG.addColorStop(0.0, "#f2e5ca");
+      wallG.addColorStop(0.65, "#e6d7b8");
+      wallG.addColorStop(1.0, "#d8c8a8");
+      ctx.fillStyle = wallG;
       ctx.fillRect(36, 120, w - 72, 132);
-      ctx.fillStyle = "#8f8d84";
-      ctx.fillRect(36, 200, w - 72, 52);
-      ctx.fillStyle = "rgba(148, 130, 102, 0.22)";
-      ctx.fillRect(58, 128, 48, 66);
-      ctx.fillRect(466, 132, 54, 58);
-
-      // 深红茶木廊柱与横梁
-      ctx.fillStyle = "#5c3924";
-      ctx.fillRect(36, 120, w - 72, 13);
-      for (const px of [44, 196, 366, 518]) {
-        ctx.fillStyle = "#6c432b";
-        ctx.fillRect(px, 126, 14, 128);
-        ctx.fillStyle = "#a2a7ae";
-        ctx.fillRect(px - 2, 246, 18, 9);
+      // 柔和泥灰斑驳与墙裙块石
+      for (let p = 0; p < 16; p++) {
+        ctx.fillStyle = rand() > 0.5 ? "rgba(190, 170, 138, 0.20)" : "rgba(255, 248, 232, 0.22)";
+        ctx.beginPath();
+        ctx.ellipse(54 + rand() * (w - 110), 134 + rand() * 62, 14 + rand() * 24, 9 + rand() * 14, rand(), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#85887f";
+      ctx.fillRect(36, 202, w - 72, 50);
+      for (let by = 204; by < 248; by += 15) {
+        const off = ((by - 204) / 15) % 2 === 0 ? 0 : 18;
+        for (let bx = 38 + off; bx < w - 48; bx += 36) {
+          ctx.fillStyle = rand() > 0.5 ? "rgba(156, 158, 146, 0.40)" : "rgba(92, 98, 96, 0.30)";
+          roundRect(ctx, bx, by, 33, 12, 2);
+          ctx.fill();
+        }
       }
 
-      // 中央敞开双开老门（深靛蓝门内幽暗 + 铁门环 + 红鞭炮串）
-      ctx.fillStyle = "#1f2738";
+      // 屋檐投向墙面顶部的冷蓝紫深阴影带
+      ctx.fillStyle = "rgba(44, 52, 88, 0.36)";
+      ctx.fillRect(36, 122, w - 72, 24);
+
+      // 深红茶木廊柱与横梁（左缘受光暖边 + 石柱础）
+      ctx.fillStyle = "#5c3924";
+      ctx.fillRect(36, 120, w - 72, 13);
+      ctx.fillStyle = "rgba(176, 124, 82, 0.35)";
+      ctx.fillRect(36, 120, w - 72, 3);
+      for (const px of [44, 196, 366, 518]) {
+        ctx.fillStyle = "rgba(44, 52, 88, 0.25)";
+        ctx.fillRect(px + 12, 130, 5, 118);
+        ctx.fillStyle = "#4b2e1c";
+        ctx.fillRect(px, 126, 14, 122);
+        ctx.fillStyle = "#7d4e31";
+        ctx.fillRect(px, 126, 6, 122);
+        ctx.fillStyle = "#a5a79e";
+        roundRect(ctx, px - 2, 244, 18, 9, 2);
+        ctx.fill();
+      }
+
+      // 中央敞开双开老门（幽深堂屋入口 + 门楣暗影 + 拼板木门扇 + 铁门环）
+      ctx.fillStyle = "#1a2234";
       ctx.fillRect(248, 142, 80, 110);
-      ctx.fillStyle = "#70472e";
-      ctx.fillRect(228, 142, 24, 108);
-      ctx.fillRect(324, 142, 24, 108);
+      ctx.fillStyle = "rgba(16, 20, 34, 0.55)";
+      ctx.fillRect(248, 142, 80, 16);
+      for (const [dx, flip] of [[228, 0], [324, 1]]) {
+        ctx.fillStyle = "#623d26";
+        ctx.fillRect(dx, 142, 24, 108);
+        ctx.fillStyle = flip ? "#4e2f1d" : "#7c5033";
+        ctx.fillRect(dx + (flip ? 18 : 0), 142, 6, 108);
+        ctx.fillStyle = "rgba(38, 22, 14, 0.35)";
+        ctx.fillRect(dx + 8, 144, 1.5, 104);
+        ctx.fillRect(dx + 16, 144, 1.5, 104);
+      }
       ctx.strokeStyle = "#342216";
       ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.arc(243, 198, 4.5, 0, Math.PI * 2);
-      ctx.arc(333, 198, 4.5, 0, Math.PI * 2);
+      ctx.arc(243, 198, 4.2, 0, Math.PI * 2);
+      ctx.arc(333, 198, 4.2, 0, Math.PI * 2);
       ctx.stroke();
 
-      // 对称老木格栅窗
+      // 对称木格栅窗（带窗台阴翳与木框受光）
       for (const wx of [96, 412]) {
+        ctx.fillStyle = "rgba(44, 52, 88, 0.24)";
+        ctx.fillRect(wx, 214, 72, 6);
         ctx.fillStyle = "#4d2f1d";
         ctx.fillRect(wx - 4, 154, 76, 62);
-        ctx.fillStyle = "#263042";
+        ctx.fillStyle = "#7a4e32";
+        ctx.fillRect(wx - 4, 154, 4, 62);
+        ctx.fillStyle = "#222c40";
         ctx.fillRect(wx + 2, 160, 64, 50);
-        ctx.fillStyle = "#5c3924";
+        ctx.fillStyle = "#623d26";
         for (let g = 14; g < 60; g += 16) ctx.fillRect(wx + g, 160, 4, 50);
         ctx.fillRect(wx + 2, 183, 64, 4);
       }
 
-      // 左窗下柴火堆 + 右窗下红辣椒垫
-      for (let i = 0; i < 12; i++) {
-        ctx.fillStyle = i % 2 === 0 ? "#8a5f3c" : "#6d482b";
-        ctx.beginPath();
-        ctx.arc(72 + (i % 6) * 11, 244 - Math.floor(i / 6) * 8, 5, 0, Math.PI * 2);
-        ctx.fill();
+      // 左窗下叠整齐的柴火堆 + 右窗下晒满红辣椒的圆形小竹匾
+      for (let i = 0; i < 13; i++) {
+        const lx = 70 + (i % 6) * 11 - Math.floor(i / 6) * 3;
+        const ly = 245 - Math.floor(i / 6) * 8;
+        ctx.fillStyle = i % 2 === 0 ? "#8a5f3c" : "#6b4428";
+        ctx.beginPath(); ctx.arc(lx, ly, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#d4b07c";
+        ctx.beginPath(); ctx.arc(lx - 1, ly - 1, 2.6, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.fillStyle = "#ce3f2e";
-      roundRect(ctx, 414, 234, 64, 14, 6);
-      ctx.fill();
+      ctx.fillStyle = "rgba(46, 54, 88, 0.26)";
+      ctx.beginPath(); ctx.ellipse(447, 246, 33, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#b88a4a";
+      ctx.beginPath(); ctx.ellipse(445, 242, 31, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#cf3625";
+      ctx.beginPath(); ctx.ellipse(445, 239, 25, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ee583a";
+      ctx.beginPath(); ctx.ellipse(442, 237, 15, 3.5, -0.1, 0, Math.PI * 2); ctx.fill();
 
       // 门口吊挂艳红鞭炮
-      ctx.fillStyle = "#d93829";
+      ctx.fillStyle = "#e03a28";
       for (let i = 0; i < 6; i++) ctx.fillRect(318, 144 + i * 9, 6, 6);
 
-      // 微翘青黛水墨瓦顶（干笔勾出飞檐与瓦垄）
-      const roofGrad = ctx.createLinearGradient(0, 20, 0, 130);
-      roofGrad.addColorStop(0, "#4c5c6b");
-      roofGrad.addColorStop(1, "#35414f");
-      ctx.fillStyle = roofGrad;
-      ctx.beginPath();
-      ctx.moveTo(8, 128);
-      ctx.quadraticCurveTo(34, 76, 52, 22);
-      ctx.lineTo(w - 52, 22);
-      ctx.quadraticCurveTo(w - 34, 76, w - 8, 128);
-      ctx.closePath();
-      ctx.fill();
-
-      for (let rx = 28; rx < w - 28; rx += 16) {
-        ctx.fillStyle = rx % 32 === 0 ? "rgba(104, 122, 140, 0.36)" : "rgba(38, 48, 58, 0.38)";
-        ctx.fillRect(rx, 28, 8, 95);
-      }
-      // 屋脊与极细枯笔屋檐线
-      ctx.fillStyle = "#2b3540";
-      roundRect(ctx, 48, 16, w - 96, 11, 4);
-      ctx.fill();
-      inkStroke(ctx, [[10, 128], [w - 10, 128]], "rgba(42, 32, 26, 0.65)", 2);
+      // 小青瓦主屋顶
+      paintClayTileRoof(ctx, 50, w - 50, 8, w - 8, 22, 128, 576);
     });
 
     const glow = makeCanvas(w, h, (ctx) => {
@@ -682,27 +792,63 @@
   function makeNeighborHouse() {
     const w = 420, h = 230;
     return makeCanvas(w, h, (ctx) => {
-      ctx.fillStyle = "rgba(38, 48, 70, 0.24)";
-      roundRect(ctx, 16, h - 26, w - 32, 22, 8);
+      const rand = rngSeed(420);
+      // 冷蓝紫投影
+      ctx.fillStyle = "rgba(54, 62, 106, 0.26)";
+      roundRect(ctx, 20, h - 26, w - 28, 22, 8);
       ctx.fill();
-      ctx.fillStyle = "#e6dfd1";
+
+      // 青石基台与门槛石阶
+      ctx.fillStyle = "#91948c";
+      roundRect(ctx, 26, h - 30, w - 52, 15, 3);
+      ctx.fill();
+      ctx.fillStyle = "#bbb6a4";
+      roundRect(ctx, 176, h - 21, 68, 14, 3);
+      ctx.fill();
+
+      // 泛暖老白灰墙 + 石砌墙裙
+      const wg = ctx.createLinearGradient(30, 98, w - 30, 212);
+      wg.addColorStop(0.0, "#efe2c8");
+      wg.addColorStop(1.0, "#dbccb0");
+      ctx.fillStyle = wg;
       ctx.fillRect(30, 98, w - 60, 114);
-      ctx.fillStyle = "#7c8794";
+      for (let p = 0; p < 10; p++) {
+        ctx.fillStyle = rand() > 0.5 ? "rgba(186, 166, 132, 0.18)" : "rgba(255, 248, 232, 0.20)";
+        ctx.beginPath();
+        ctx.ellipse(46 + rand() * (w - 92), 112 + rand() * 50, 14 + rand() * 18, 8 + rand() * 10, rand(), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#81857d";
       ctx.fillRect(30, 168, w - 60, 44);
-      ctx.fillStyle = "#485a6a";
+
+      // 檐下冷蓝紫深影
+      ctx.fillStyle = "rgba(44, 52, 88, 0.34)";
+      ctx.fillRect(30, 100, w - 60, 20);
+
+      // 凹陷木门与门楣阴翳
+      ctx.fillStyle = "#2b2422";
       ctx.fillRect(184, 124, 52, 88);
-      ctx.fillStyle = "#3f5062";
-      ctx.fillRect(74, 124, 50, 40);
-      ctx.fillRect(296, 124, 50, 40);
-      ctx.fillStyle = "#455362";
-      ctx.beginPath();
-      ctx.moveTo(10, 105);
-      ctx.lineTo(44, 22);
-      ctx.lineTo(w - 44, 22);
-      ctx.lineTo(w - 10, 105);
-      ctx.closePath();
-      ctx.fill();
-      inkStroke(ctx, [[12, 105], [w - 12, 105]], "rgba(44, 34, 28, 0.55)", 1.8);
+      ctx.fillStyle = "#623d26";
+      ctx.fillRect(188, 128, 44, 84);
+      ctx.fillStyle = "rgba(38, 22, 14, 0.38)";
+      ctx.fillRect(209, 128, 2, 84);
+      ctx.fillStyle = "rgba(176, 124, 82, 0.35)";
+      ctx.fillRect(188, 128, 4, 84);
+
+      // 两侧木框格窗
+      for (const wx of [74, 296]) {
+        ctx.fillStyle = "#4d2f1d";
+        ctx.fillRect(wx - 3, 122, 56, 46);
+        ctx.fillStyle = "#253044";
+        ctx.fillRect(wx + 2, 127, 46, 36);
+        ctx.fillStyle = "#623d26";
+        ctx.fillRect(wx + 16, 127, 3, 36);
+        ctx.fillRect(wx + 32, 127, 3, 36);
+        ctx.fillRect(wx + 2, 144, 46, 3);
+      }
+
+      // 小青瓦坡屋顶
+      paintClayTileRoof(ctx, 42, w - 42, 10, w - 10, 22, 105, 420);
     });
   }
 
@@ -710,32 +856,54 @@
   function makeSideHouse() {
     const w = 196, h = 236;
     return makeCanvas(w, h, (ctx) => {
-      ctx.fillStyle = "rgba(38, 48, 70, 0.24)";
-      roundRect(ctx, 6, h - 26, w - 16, 22, 8);
+      // 投影
+      ctx.fillStyle = "rgba(54, 62, 106, 0.26)";
+      roundRect(ctx, 10, h - 26, w - 14, 22, 8);
       ctx.fill();
-      ctx.fillStyle = "#e5dac4";
+
+      // 青石台沿与台阶
+      ctx.fillStyle = "#91948c";
+      roundRect(ctx, 8, h - 28, w - 24, 12, 2);
+      ctx.fill();
+      ctx.fillStyle = "#bab5a4";
+      roundRect(ctx, 36, h - 20, 54, 12, 2);
+      ctx.fill();
+
+      // 泛暖老白灰墙 + 石砌防潮裙
+      const wg = ctx.createLinearGradient(8, 106, w - 16, 218);
+      wg.addColorStop(0.0, "#ecdec0");
+      wg.addColorStop(1.0, "#d7c7a8");
+      ctx.fillStyle = wg;
       ctx.fillRect(8, 106, w - 24, 112);
-      ctx.fillStyle = "#8a887e";
+      ctx.fillStyle = "#85887f";
       ctx.fillRect(8, 174, w - 24, 44);
-      // 正面小木门与窗
-      ctx.fillStyle = "#5c3a25";
-      ctx.fillRect(42, 134, 42, 84);
-      ctx.fillStyle = "#3a4959";
-      ctx.fillRect(114, 138, 36, 36);
-      // 斜坡青瓦屋顶
-      ctx.fillStyle = "#3f4d5b";
-      ctx.beginPath();
-      ctx.moveTo(2, 112);
-      ctx.lineTo(14, 22);
-      ctx.lineTo(w - 22, 28);
-      ctx.lineTo(w - 4, 112);
-      ctx.closePath();
-      ctx.fill();
-      for (let rx = 18; rx < w - 18; rx += 15) {
-        ctx.fillStyle = rx % 30 === 0 ? "rgba(104, 122, 140, 0.30)" : "rgba(38, 48, 58, 0.35)";
-        ctx.fillRect(rx, 30, 7, 78);
-      }
-      inkStroke(ctx, [[4, 112], [w - 6, 112]], "rgba(44, 34, 28, 0.60)", 1.8);
+
+      // 紧贴主屋一侧受主屋投下的冷蓝紫窄阴影 + 屋檐影
+      ctx.fillStyle = "rgba(44, 52, 88, 0.24)";
+      ctx.fillRect(8, 108, 16, 110);
+      ctx.fillStyle = "rgba(44, 52, 88, 0.34)";
+      ctx.fillRect(8, 108, w - 24, 18);
+
+      // 正面小木门与木框格窗
+      ctx.fillStyle = "#362319";
+      ctx.fillRect(40, 132, 46, 86);
+      ctx.fillStyle = "#623d26";
+      ctx.fillRect(43, 135, 40, 83);
+      ctx.fillStyle = "#7a4e32";
+      ctx.fillRect(43, 135, 5, 83);
+      ctx.fillStyle = "rgba(38, 22, 14, 0.35)";
+      ctx.fillRect(62, 135, 2, 83);
+
+      ctx.fillStyle = "#4d2f1d";
+      ctx.fillRect(111, 135, 42, 42);
+      ctx.fillStyle = "#253044";
+      ctx.fillRect(115, 139, 34, 34);
+      ctx.fillStyle = "#623d26";
+      ctx.fillRect(131, 139, 3, 34);
+      ctx.fillRect(115, 155, 34, 3);
+
+      // 斜坡小青瓦屋顶
+      paintClayTileRoof(ctx, 14, w - 22, 2, w - 4, 24, 112, 196);
     });
   }
 
@@ -928,34 +1096,80 @@
     }
     if (kind === "cowpea_trellis") {
       return makeCanvas(104, 88, (ctx) => {
-        ctx.fillStyle = "rgba(34, 42, 60, 0.20)";
-        ctx.fillRect(10, 68, 84, 14);
-        ctx.strokeStyle = "#8f6f42";
-        ctx.lineWidth = 3;
+        const rand = rngSeed(104);
+        // 瓜架右下冷蓝紫地面影
+        ctx.fillStyle = "rgba(54, 62, 106, 0.24)";
+        roundRect(ctx, 14, 68, 82, 16, 6);
+        ctx.fill();
+        // 竹竿人字架与麻绳扎结
+        ctx.lineCap = "round";
         for (const x of [16, 52, 88]) {
+          ctx.strokeStyle = "#8a6838";
+          ctx.lineWidth = 3.6;
           ctx.beginPath(); ctx.moveTo(x, 74); ctx.lineTo(x + 4, 14); ctx.stroke();
+          ctx.strokeStyle = "#caa264";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(x - 1, 74); ctx.lineTo(x + 3, 14); ctx.stroke();
         }
-        ctx.beginPath(); ctx.moveTo(12, 22); ctx.lineTo(94, 22); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(10, 46); ctx.lineTo(92, 46); ctx.stroke();
-        for (const [vx, vy] of [[24, 28], [44, 34], [64, 24], [78, 40], [34, 52], [68, 56]]) {
-          ctx.fillStyle = "#4f8d48";
-          ctx.beginPath(); ctx.arc(vx, vy, 11, 0, Math.PI * 2); ctx.fill();
+        for (const hy of [22, 46]) {
+          ctx.strokeStyle = "#a27e46";
+          ctx.lineWidth = 2.8;
+          ctx.beginPath(); ctx.moveTo(12, hy); ctx.lineTo(94, hy); ctx.stroke();
+          ctx.fillStyle = "#6e4e2a";
+          for (const x of [19, 54, 90]) ctx.fillRect(x - 2, hy - 2, 4, 4);
+        }
+        // 多层爬藤绿叶簇（背阴深绿 -> 中调油绿 -> 向阳黄绿）
+        for (let i = 0; i < 18; i++) {
+          const lx = 18 + rand() * 68;
+          const ly = 16 + rand() * 44;
+          ctx.fillStyle = "#386c32";
+          ctx.beginPath(); ctx.ellipse(lx + 2, ly + 2, 8 + rand() * 4, 6 + rand() * 3, rand(), 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = rand() > 0.45 ? "#5f9b40" : "#a8cb4e";
+          ctx.beginPath(); ctx.ellipse(lx - 1, ly - 1, 6 + rand() * 3, 4.5 + rand() * 2, rand(), 0, Math.PI * 2); ctx.fill();
+        }
+        // 垂挂细长绿豇豆与小白花
+        ctx.strokeStyle = "#78b544";
+        ctx.lineWidth = 2;
+        for (const [gx, gy] of [[28, 30], [46, 36], [66, 28], [80, 42]]) {
+          ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + 1, gy + 16); ctx.stroke();
+        }
+        ctx.fillStyle = "#f9efc4";
+        for (const [fx, fy] of [[24, 24], [58, 22], [72, 48]]) {
+          ctx.beginPath(); ctx.arc(fx, fy, 2.2, 0, Math.PI * 2); ctx.fill();
         }
       });
     }
     if (kind === "chicken_coop_front") {
       return makeCanvas(192, 34, (ctx) => {
-        ctx.fillStyle = "rgba(32, 38, 54, 0.22)";
-        ctx.fillRect(6, 22, 180, 8);
-        ctx.strokeStyle = "#8f6b3c";
+        const rand = rngSeed(192);
+        // 向右下冷蓝紫竹篱阴影
+        ctx.fillStyle = "rgba(54, 62, 106, 0.24)";
+        ctx.fillRect(8, 23, 180, 9);
+        // 两条横向竹栏与绳结
+        ctx.strokeStyle = "#8a6234";
         ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.moveTo(6, 12); ctx.lineTo(186, 12);
         ctx.moveTo(6, 22); ctx.lineTo(186, 22);
         ctx.stroke();
-        for (let x = 8; x <= 182; x += 12) {
-          ctx.fillStyle = (x > 80 && x < 112) ? "#b58e52" : "#9c7440";
-          ctx.fillRect(x, 4, 5, 24);
+        ctx.strokeStyle = "#caa05e";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(6, 11); ctx.lineTo(186, 11);
+        ctx.stroke();
+        // 参差自然的竖向竹片（受光左缘 + 背光右缘）
+        for (let x = 8; x <= 182; x += 11) {
+          const topY = 2 + Math.floor(rand() * 5);
+          const hSt = 26 - topY;
+          const isGate = x > 80 && x < 112;
+          ctx.fillStyle = isGate ? "#b28748" : "#8e6638";
+          roundRect(ctx, x, topY, 5.5, hSt, 1.5);
+          ctx.fill();
+          ctx.fillStyle = isGate ? "#dfba74" : "#cc9e58";
+          ctx.fillRect(x, topY + 1, 2.2, hSt - 2);
+          ctx.fillStyle = "#5c3f20";
+          ctx.fillRect(x, 11, 5.5, 2);
+          ctx.fillRect(x, 21, 5.5, 2);
         }
       });
     }
@@ -972,24 +1186,37 @@
     }
     if (kind === "water_vat") {
       return makeCanvas(46, 50, (ctx) => {
-        ctx.fillStyle = "rgba(32, 38, 54, 0.26)";
-        ctx.beginPath(); ctx.ellipse(23, 42, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#6b4228";
+        ctx.fillStyle = "rgba(54, 62, 106, 0.28)";
+        ctx.beginPath(); ctx.ellipse(25, 42, 16, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+        const vg = ctx.createLinearGradient(10, 20, 36, 40);
+        vg.addColorStop(0.0, "#8f5634");
+        vg.addColorStop(0.6, "#6b3e24");
+        vg.addColorStop(1.0, "#4c2c1b");
+        ctx.fillStyle = vg;
         ctx.beginPath(); ctx.ellipse(23, 28, 15, 14, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#437782";
-        ctx.beginPath(); ctx.ellipse(23, 18, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#a36842";
+        ctx.beginPath(); ctx.ellipse(23, 18, 14, 6.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#346b7a";
+        ctx.beginPath(); ctx.ellipse(23, 18, 10.5, 4.4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(206, 238, 240, 0.45)";
+        ctx.beginPath(); ctx.ellipse(20, 17, 4, 1.5, 0, 0, Math.PI * 2); ctx.fill();
       });
     }
     if (kind === "wood_bench") {
       return makeCanvas(76, 36, (ctx) => {
-        ctx.fillStyle = "rgba(32, 38, 54, 0.24)";
-        ctx.fillRect(10, 22, 56, 10);
-        ctx.fillStyle = "#623d25";
+        ctx.fillStyle = "rgba(54, 62, 106, 0.25)";
+        roundRect(ctx, 12, 22, 58, 11, 3);
+        ctx.fill();
+        ctx.fillStyle = "#583620";
         ctx.fillRect(14, 18, 6, 12);
         ctx.fillRect(56, 18, 6, 12);
-        ctx.fillStyle = "#855636";
+        ctx.fillStyle = "#96633e";
         roundRect(ctx, 8, 10, 60, 10, 3);
         ctx.fill();
+        ctx.fillStyle = "rgba(232, 190, 134, 0.35)";
+        ctx.fillRect(10, 11, 56, 3);
+        ctx.fillStyle = "rgba(58, 34, 18, 0.28)";
+        ctx.fillRect(10, 17, 56, 2.5);
       });
     }
     // lotus_pad
@@ -1007,39 +1234,108 @@
 
   function makeGrainMat() {
     return makeCanvas(132, 84, (ctx) => {
-      ctx.fillStyle = "rgba(40, 44, 58, 0.22)";
-      roundRect(ctx, 8, 12, 116, 66, 6); ctx.fill();
-      ctx.fillStyle = "#b98e52";
+      const rand = rngSeed(132);
+      // 冷蓝紫投影
+      ctx.fillStyle = "rgba(54, 62, 106, 0.26)";
+      roundRect(ctx, 10, 12, 118, 66, 6); ctx.fill();
+      // 编织竹席框与浅纹
+      ctx.fillStyle = "#c29656";
       roundRect(ctx, 6, 8, 116, 66, 4); ctx.fill();
-      ctx.fillStyle = "#ebb946";
-      roundRect(ctx, 14, 14, 100, 52, 4); ctx.fill();
-      ctx.fillStyle = "rgba(255, 232, 130, 0.48)";
-      for (let i = 0; i < 24; i++) ctx.fillRect(20 + (i * 19) % 86, 18 + (i * 13) % 42, 5, 2);
+      ctx.strokeStyle = "rgba(138, 98, 46, 0.32)";
+      ctx.lineWidth = 1;
+      for (let wx = 10; wx < 118; wx += 8) {
+        ctx.beginPath(); ctx.moveTo(wx, 10); ctx.lineTo(wx, 72); ctx.stroke();
+      }
+      // 堆晒的金黄早稻谷堆（左上受光暖金 -> 右下荫橙褐 + 谷粒颗粒点描）
+      const gg = ctx.createLinearGradient(14, 14, 114, 66);
+      gg.addColorStop(0.0, "#f6cb4e");
+      gg.addColorStop(0.55, "#e6ae36");
+      gg.addColorStop(1.0, "#d08e28");
+      ctx.fillStyle = gg;
+      roundRect(ctx, 13, 13, 102, 54, 6); ctx.fill();
+      for (let i = 0; i < 115; i++) {
+        const gx = 18 + rand() * 92;
+        const gy = 17 + rand() * 46;
+        ctx.fillStyle = rand() > 0.45 ? "rgba(255, 244, 168, 0.65)" : "rgba(176, 112, 24, 0.42)";
+        ctx.fillRect(gx, gy, 3 + rand() * 3, 1.8);
+      }
+      // 木耙（带阴影）
+      ctx.strokeStyle = "rgba(54, 62, 106, 0.24)";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(92, 59); ctx.lineTo(123, 25); ctx.stroke();
       ctx.strokeStyle = "#6e4628";
       ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(90, 56); ctx.lineTo(122, 22); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(90, 56); ctx.lineTo(121, 22); ctx.stroke();
+      ctx.lineWidth = 3.4;
+      ctx.beginPath(); ctx.moveTo(84, 50); ctx.lineTo(96, 62); ctx.stroke();
     });
   }
 
   function makeStoneWell() {
     return makeCanvas(76, 80, (ctx) => {
-      ctx.fillStyle = "rgba(34, 42, 60, 0.28)";
-      ctx.beginPath(); ctx.ellipse(38, 66, 30, 12, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#67727d";
+      // 右下冷蓝紫投影
+      ctx.fillStyle = "rgba(54, 62, 106, 0.30)";
+      ctx.beginPath(); ctx.ellipse(42, 66, 30, 12, 0, 0, Math.PI * 2); ctx.fill();
+      // 青石苔藓井台底座
+      ctx.fillStyle = "#8a8f84";
+      ctx.beginPath(); ctx.ellipse(38, 56, 30, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(108, 136, 64, 0.40)";
+      ctx.beginPath(); ctx.ellipse(22, 60, 10, 4, -0.2, 0, Math.PI * 2); ctx.fill();
+
+      // 井筒石砌块立面（左暖受光 -> 右冷阴影）
+      const bg = ctx.createLinearGradient(14, 34, 62, 58);
+      bg.addColorStop(0.0, "#aba796");
+      bg.addColorStop(0.5, "#7b828a");
+      bg.addColorStop(1.0, "#515b6d");
+      ctx.fillStyle = bg;
       ctx.beginPath();
       ctx.ellipse(38, 54, 24, 14, 0, 0, Math.PI);
       ctx.lineTo(14, 34);
       ctx.ellipse(38, 34, 24, 11, 0, Math.PI, 0, true);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = "#8a95a0";
+      // 块石竖缝与横缝
+      ctx.strokeStyle = "rgba(42, 46, 62, 0.36)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(15, 45); ctx.quadraticCurveTo(38, 53, 61, 45);
+      for (const sx of [22, 34, 48]) {
+        ctx.moveTo(sx, 36); ctx.lineTo(sx, 58);
+      }
+      ctx.stroke();
+
+      // 井沿厚石圈（向阳顶面 + 冷阴影侧边）
+      const rimG = ctx.createLinearGradient(14, 24, 62, 42);
+      rimG.addColorStop(0.0, "#c8c2b0");
+      rimG.addColorStop(0.6, "#989da4");
+      rimG.addColorStop(1.0, "#687282");
+      ctx.fillStyle = rimG;
       ctx.beginPath(); ctx.ellipse(38, 34, 24, 11, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#264e5a";
+
+      // 井水深青碧倒影
+      const waterG = ctx.createRadialGradient(40, 35, 2, 38, 34, 16);
+      waterG.addColorStop(0.0, "#52a6a8");
+      waterG.addColorStop(0.65, "#235e6d");
+      waterG.addColorStop(1.0, "#173c4a");
+      ctx.fillStyle = waterG;
       ctx.beginPath(); ctx.ellipse(38, 34, 16, 7, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#8c5d38";
-      ctx.fillRect(54, 50, 14, 14);
-      ctx.fillStyle = "#634024";
-      ctx.fillRect(54, 48, 14, 3);
+      ctx.fillStyle = "rgba(220, 246, 244, 0.45)";
+      ctx.beginPath(); ctx.ellipse(42, 32, 4.5, 1.8, -0.2, 0, Math.PI * 2); ctx.fill();
+
+      // 井旁带铁箍旧木提桶
+      ctx.fillStyle = "rgba(54, 62, 106, 0.26)";
+      ctx.beginPath(); ctx.ellipse(63, 63, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#96633a";
+      roundRect(ctx, 54, 49, 14, 14, 2);
+      ctx.fill();
+      ctx.fillStyle = "#ba8454";
+      ctx.fillRect(54, 49, 5, 14);
+      ctx.fillStyle = "#484d56";
+      ctx.fillRect(54, 52, 14, 2);
+      ctx.fillRect(54, 59, 14, 2);
+      ctx.strokeStyle = "#8a6d48";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(61, 49, 6, Math.PI, 0); ctx.stroke();
     });
   }
 
