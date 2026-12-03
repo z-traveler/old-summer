@@ -91,31 +91,31 @@
     caughtBugs: {},
     caughtFish: {},
     diary: [
-      "8月1日 · 坐硬卧回到了临澧老屋，一出门就是晒得暖烘烘的沃场、小水沟和绿油油的水田。",
-      "堂屋里奶奶正扎红鞭炮，南边鱼塘哥哥在钓鱼；下午 15:00–16:30 柴火厨房天窗斜光会照亮碗柜顶。"
+      "8月1日 · 坐硬卧回到了临澧老屋，一出门就是晒得暖烘烘的沃场、鸡圈、菜地和南边十块绿油油的水田。",
+      "堂屋里奶奶正扎红鞭炮，南下水田土路边哥哥在晃悠；下午 15:00–16:30 柴火厨房天窗斜光会照亮碗柜顶。"
     ],
     inventory: [
       { id: "magnifier", name: "塑料放大镜", desc: "按 M 随时摊开《暑假手账》村落草图，用放大镜查看全村角落并快速跑图。" },
       { id: "flashlight", name: "旧手电筒", desc: "停电夜、农药暗房和夜间抓星天牛全靠它，没电了要去合口镇换 1 号大电池。" },
-      { id: "bamboo_rod", name: "旧竹钓竿", desc: "爷爷放在农具房的顺手竹竿，去西南方鱼塘木钓台按 E 就能钓鱼。" },
+      { id: "bamboo_rod", name: "旧竹钓竿", desc: "爷爷放在农具房的顺手竹竿，留着以后去村外水塘钓鱼用。" },
       { id: "bug_net", name: "纱布捉虫网", desc: "夏天稻田边的红蜻蜓、老树干的黑蚱蝉都能一网罩住。" }
     ],
 
-    // 小动物与动态元素
+    // 小动物与动态元素（竹篱笆鸡圈内 3 只 + 奶奶院内 1 只 + 室内 2 只）
     chickens: [
-      { map: "village", x: 24 * TILE, y: 14.5 * TILE, vx: 18, vy: 6, timer: 1.5 },
-      { map: "village", x: 18 * TILE, y: 5.5 * TILE, vx: -14, vy: 8, timer: 2.2 },
-      { map: "village", x: 19 * TILE, y: 6.2 * TILE, vx: 12, vy: -9, timer: 1.1 },
+      { map: "village", x: 28.9 * TILE, y: 11.6 * TILE, vx: 15, vy: 6, timer: 1.5, bounds: { x0: 28.1 * TILE, y0: 10.8 * TILE, x1: 31.2 * TILE, y1: 14.4 * TILE } },
+      { map: "village", x: 30.4 * TILE, y: 12.2 * TILE, vx: -14, vy: 8, timer: 2.1, bounds: { x0: 28.1 * TILE, y0: 10.8 * TILE, x1: 31.2 * TILE, y1: 14.4 * TILE } },
+      { map: "village", x: 29.6 * TILE, y: 13.7 * TILE, vx: 12, vy: -9, timer: 1.2, bounds: { x0: 28.1 * TILE, y0: 10.8 * TILE, x1: 31.2 * TILE, y1: 14.4 * TILE } },
+      { map: "village", x: 23.0 * TILE, y: 13.6 * TILE, vx: 14, vy: 5, timer: 1.8 },
       { map: "interior", x: 22.0 * TILE, y: 6.2 * TILE, vx: 14, vy: 5, timer: 1.8 },
       { map: "interior", x: 23.8 * TILE, y: 7.0 * TILE, vx: -12, vy: -6, timer: 1.4 }
     ],
-    critters: Array.from({ length: 16 }, (_, i) => ({
-      x: (5 + (i * 2.3) % 30) * TILE,
-      y: (19 + (i * 1.7) % 10) * TILE,
+    critters: Array.from({ length: 18 }, (_, i) => ({
+      x: (3 + (i * 3.1) % 50) * TILE,
+      y: (19.5 + (i * 1.4) % 8.0) * TILE,
       phase: i * 0.9,
       speed: 22 + (i % 5) * 6
     })),
-    trucks: [{ y: -200, timer: 2.5 }, { y: 900, timer: 6.0 }],
     fishing: { active: false, phase: "idle", timer: 0, bobber: { x: 0, y: 0 } },
 
     // 对话 / 特写 / 手账地图状态
@@ -436,8 +436,8 @@
     const spots = [
       { label: "点击直达 · 老屋堂屋", u: 0.37, v: 0.41, map: "interior", pos: [13.5 * TILE, 14.5 * TILE] },
       { label: "点击直达 · 柴火厨房", u: 0.27, v: 0.35, map: "interior", pos: [13.5 * TILE, 5.8 * TILE] },
-      { label: "点击直达 · 门前沃场", u: 0.38, v: 0.50, map: "village", pos: [20 * TILE, 15 * TILE] },
-      { label: "点击直达 · 伯伯家鱼塘", u: 0.30, v: 0.74, map: "village", pos: [14.0 * TILE, 24.5 * TILE] }
+      { label: "点击直达 · 门前沃场", u: 0.38, v: 0.50, map: "village", pos: [21.5 * TILE, 12.5 * TILE] },
+      { label: "点击直达 · 南边水田土路", u: 0.30, v: 0.74, map: "village", pos: [20.5 * TILE, 22.5 * TILE] }
     ];
     let best = null, bestD = 999;
     for (const s of spots) {
@@ -456,7 +456,7 @@
     if (state.nbTab === 0) {
       html += "<b>八月随笔与涂鸦</b><br><br>" + state.diary.map((x) => `• ${x}`).join("<br><br>");
     } else if (state.nbTab === 1) {
-      const fishList = Object.entries(state.caughtFish).map(([k, v]) => `${k} ×${v}`).join("、") || "暂未钓鱼（去西南水塘木钓台）";
+      const fishList = Object.entries(state.caughtFish).map(([k, v]) => `${k} ×${v}`).join("、") || "暂未钓鱼（待解锁村外水塘）";
       const bugList = Object.entries(state.caughtBugs).map(([k, v]) => `${k} ×${v}`).join("、") || "暂未抓虫（去稻田或树影下）";
       html += `<b>临澧风物采集图鉴</b><br><br>• <b>水塘渔获</b>：${fishList}<br><br>• <b>夏虫标本</b>：${bugList}<br><br>• 当前时间：第 ${state.day} 天 · ${periodLabel()}（无限八月）`;
     } else if (state.nbTab === 2) {
@@ -598,7 +598,7 @@
     state.cam.x += (tx - state.cam.x) * Math.min(1, dt * 7);
     state.cam.y += (ty - state.cam.y) * Math.min(1, dt * 7);
 
-    // 小鸡随机啄食漫步
+    // 小鸡随机啄食漫步（竹篱笆鸡圈内按 bounds 活动）
     for (const ch of state.chickens) {
       if (ch.map !== state.mapId) continue;
       ch.timer -= dt;
@@ -611,14 +611,14 @@
       }
       const ncx = ch.x + ch.vx * dt;
       const ncy = ch.y + ch.vy * dt;
-      if (canWalkAt(ncx, ncy)) { ch.x = ncx; ch.y = ncy; }
-      else { ch.vx = -ch.vx; ch.vy = -ch.vy; }
-    }
-
-    // 乡道货车驰骋
-    for (const tr of state.trucks) {
-      tr.y += 420 * dt;
-      if (tr.y > map.height * TILE + 260) tr.y = -320 - Math.random() * 400;
+      if (ch.bounds) {
+        if (ncx >= ch.bounds.x0 && ncx <= ch.bounds.x1) ch.x = ncx; else ch.vx = -ch.vx;
+        if (ncy >= ch.bounds.y0 && ncy <= ch.bounds.y1) ch.y = ncy; else ch.vy = -ch.vy;
+      } else if (canWalkAt(ncx, ncy)) {
+        ch.x = ncx; ch.y = ncy;
+      } else {
+        ch.vx = -ch.vx; ch.vy = -ch.vy;
+      }
     }
 
     // 门传送检测
@@ -673,42 +673,8 @@
     if (!map.indoor && atlas.villageGround) {
       ctx.drawImage(atlas.villageGround, camX, camY, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
 
-      // 小溪动态流水纹 + 西南鱼塘锦鲤剪影与涟漪
-      ctx.save();
-      ctx.strokeStyle = "rgba(235, 248, 246, 0.36)";
-      ctx.lineWidth = 1.6;
-      for (let i = 0; i < 16; i++) {
-        const wy = ((i * 64 + state.timeAcc * 32) % (20 * TILE));
-        if (wy > 14.8 * TILE && wy < 16.8 * TILE) continue; // 避开木桥上面
-        const wx = 10.0 * TILE + Math.sin((wy / TILE) * 0.42) * 14 + ((i % 3) - 1) * 12 - camX;
-        const sy = wy - camY;
-        if (sy > -20 && sy < VIEW_H + 20) {
-          ctx.beginPath();
-          ctx.moveTo(wx, sy);
-          ctx.lineTo(wx + Math.sin(state.timeAcc + i) * 3, sy + 16);
-          ctx.stroke();
-        }
-      }
-      // 鱼塘游鱼黑墨剪影
-      for (let f = 0; f < 4; f++) {
-        const ang = state.timeAcc * (0.45 + f * 0.1) + f * 1.6;
-        const fx = (10.0 + Math.cos(ang) * (1.8 + f * 0.4)) * TILE - camX;
-        const fy = (24.4 + Math.sin(ang * 1.2) * 1.3) * TILE - camY;
-        if (fx > -40 && fx < VIEW_W + 40 && fy > -40 && fy < VIEW_H + 40) {
-          ctx.save();
-          ctx.translate(fx, fy);
-          ctx.rotate(ang + Math.PI * 0.5);
-          ctx.fillStyle = "rgba(24, 42, 48, 0.42)";
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 10, 3.6, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-      }
-      ctx.restore();
-
-      // 水田动态摇曳水墨禾苗（随角色经过轻轻摆动）
-      for (let ty = Math.max(19, startY); ty <= Math.min(29, endY); ty++) {
+      // 水田动态摇曳水墨禾苗（随微风轻轻摆动）
+      for (let ty = Math.max(18, startY); ty <= Math.min(28, endY); ty++) {
         const row = map.grid[ty];
         for (let tx = startX; tx <= endX; tx++) {
           if (row[tx] !== "R") continue;
@@ -786,6 +752,11 @@
               ctx.drawImage(atlas.house.glow, x, y);
             }
           }
+        });
+      } else if (b.kind === "side_house") {
+        drawList.push({
+          y: b.yBase,
+          draw: () => ctx.drawImage(atlas.side_house, b.tx * TILE - camX, b.ty * TILE - camY)
         });
       } else {
         drawList.push({
@@ -894,20 +865,6 @@
 
     drawList.sort((a, b) => a.y - b.y);
     for (const item of drawList) item.draw();
-
-    // 东侧乡道行驶货车剪影
-    if (state.mapId === "village") {
-      for (const tr of state.trucks) {
-        const tx = 40.3 * TILE - camX;
-        const ty = tr.y - camY;
-        ctx.fillStyle = "rgba(28, 24, 24, 0.35)";
-        ctx.fillRect(tx - 24, ty + 6, 56, 108);
-        ctx.fillStyle = "#485970";
-        ctx.fillRect(tx - 28, ty, 56, 100);
-        ctx.fillStyle = "#b8553b";
-        ctx.fillRect(tx - 26, ty + 72, 52, 26);
-      }
-    }
 
     // 3. 盛夏流云飘移大投影（仅室外晴天） + 实时环境昼夜光照层
     if (!map.indoor && state.weather === "sunny" && state.totalMinutes / 60 < 19.0) {
@@ -1302,6 +1259,11 @@
     ]);
     state.imgs = { girl, grandma, map_sketch: mapSketch, map_color: mapColor };
 
+    const sp = window.WorldMaps.village.spawn;
+    if (sp) {
+      state.player.x = sp[0];
+      state.player.y = sp[1];
+    }
     snapCamera();
     refreshHud();
     elLoading.classList.add("hidden");
