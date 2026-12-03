@@ -101,17 +101,19 @@
       { id: "bug_net", name: "纱布捉虫网", desc: "夏天稻田边的红蜻蜓、老树干的黑蚱蝉都能一网罩住。" }
     ],
 
-    // 小动物与动态元素
+    // 小动物与动态元素（鸡圈 4 只 + 奶奶院内 1 只 + 室内 2 只）
     chickens: [
-      { map: "village", x: 24 * TILE, y: 14.5 * TILE, vx: 18, vy: 6, timer: 1.5 },
-      { map: "village", x: 18 * TILE, y: 5.5 * TILE, vx: -14, vy: 8, timer: 2.2 },
-      { map: "village", x: 19 * TILE, y: 6.2 * TILE, vx: 12, vy: -9, timer: 1.1 },
+      { map: "village", x: 0.515 * 2304, y: 0.370 * 1296, vx: 14, vy: 6, timer: 1.5, bounds: { x0: 0.498 * 2304, y0: 0.340 * 1296, x1: 0.560 * 2304, y1: 0.420 * 1296 } },
+      { map: "village", x: 0.542 * 2304, y: 0.365 * 1296, vx: -12, vy: 7, timer: 2.1, bounds: { x0: 0.498 * 2304, y0: 0.340 * 1296, x1: 0.560 * 2304, y1: 0.420 * 1296 } },
+      { map: "village", x: 0.525 * 2304, y: 0.398 * 1296, vx: 10, vy: -8, timer: 1.2, bounds: { x0: 0.498 * 2304, y0: 0.340 * 1296, x1: 0.560 * 2304, y1: 0.420 * 1296 } },
+      { map: "village", x: 0.548 * 2304, y: 0.402 * 1296, vx: -14, vy: -5, timer: 1.8, bounds: { x0: 0.498 * 2304, y0: 0.340 * 1296, x1: 0.560 * 2304, y1: 0.420 * 1296 } },
+      { map: "village", x: 0.415 * 2304, y: 0.340 * 1296, vx: 15, vy: 5, timer: 1.6 },
       { map: "interior", x: 22.0 * TILE, y: 6.2 * TILE, vx: 14, vy: 5, timer: 1.8 },
       { map: "interior", x: 23.8 * TILE, y: 7.0 * TILE, vx: -12, vy: -6, timer: 1.4 }
     ],
-    critters: Array.from({ length: 16 }, (_, i) => ({
-      x: (5 + (i * 2.3) % 30) * TILE,
-      y: (19 + (i * 1.7) % 10) * TILE,
+    critters: Array.from({ length: 18 }, (_, i) => ({
+      x: (0.06 + ((i * 0.13) % 0.88)) * 2304,
+      y: (0.56 + ((i * 0.17) % 0.38)) * 1296,
       phase: i * 0.9,
       speed: 22 + (i % 5) * 6
     })),
@@ -279,10 +281,13 @@
 
   function startFishing() {
     if (state.fishing.active) return;
+    const map = window.WorldMaps[state.mapId];
     state.fishing.active = true;
     state.fishing.phase = "waiting";
     state.fishing.timer = 1.4 + Math.random() * 1.4;
-    state.fishing.bobber = { x: 10.6 * TILE, y: 24.4 * TILE };
+    state.fishing.bobber = map && map.paintedMap
+      ? { x: state.player.x + 82, y: state.player.y + 12 }
+      : { x: 10.6 * TILE, y: 24.4 * TILE };
     showToast("竹竿甩下水塘了……盯紧红浮漂！", 2.0);
   }
 
@@ -368,8 +373,10 @@
 
   function snapCamera() {
     const map = window.WorldMaps[state.mapId];
-    const maxX = Math.max(0, map.width * TILE - VIEW_W);
-    const maxY = Math.max(0, map.height * TILE - VIEW_H);
+    const worldW = map.pixelWidth || (map.width * TILE);
+    const worldH = map.pixelHeight || (map.height * TILE);
+    const maxX = Math.max(0, worldW - VIEW_W);
+    const maxY = Math.max(0, worldH - VIEW_H);
     state.cam.x = Math.max(0, Math.min(maxX, state.player.x - VIEW_W * 0.5));
     state.cam.y = Math.max(0, Math.min(maxY, state.player.y - VIEW_H * 0.5));
   }
@@ -377,6 +384,12 @@
   // --- 碰撞检测 ---
   function canWalkAt(x, y) {
     const map = window.WorldMaps[state.mapId];
+    if (map.paintedMap && window.WorldMaps.isPointWalkable) {
+      for (const [ox, oy] of [[-9, -5], [9, -5], [-9, 4], [9, 4]]) {
+        if (!window.WorldMaps.isPointWalkable(state.mapId, x + ox, y + oy)) return false;
+      }
+      return true;
+    }
     const r = 13;
     for (const [ox, oy] of [[-r, -8], [r, -8], [-r, 6], [r, 6]]) {
       const tx = Math.floor((x + ox) / TILE);
@@ -436,8 +449,8 @@
     const spots = [
       { label: "点击直达 · 老屋堂屋", u: 0.37, v: 0.41, map: "interior", pos: [13.5 * TILE, 14.5 * TILE] },
       { label: "点击直达 · 柴火厨房", u: 0.27, v: 0.35, map: "interior", pos: [13.5 * TILE, 5.8 * TILE] },
-      { label: "点击直达 · 门前沃场", u: 0.38, v: 0.50, map: "village", pos: [20 * TILE, 15 * TILE] },
-      { label: "点击直达 · 伯伯家鱼塘", u: 0.30, v: 0.74, map: "village", pos: [14.0 * TILE, 24.5 * TILE] }
+      { label: "点击直达 · 奶奶家沃场", u: 0.38, v: 0.50, map: "village", pos: [0.395 * 2304, 0.355 * 1296] },
+      { label: "点击直达 · 稻田与土路", u: 0.30, v: 0.74, map: "village", pos: [0.392 * 2304, 0.740 * 1296] }
     ];
     let best = null, bestD = 999;
     for (const s of spots) {
@@ -591,14 +604,16 @@
     }
 
     // 平滑摄像机追踪
-    const maxX = Math.max(0, map.width * TILE - VIEW_W);
-    const maxY = Math.max(0, map.height * TILE - VIEW_H);
+    const worldW = map.pixelWidth || (map.width * TILE);
+    const worldH = map.pixelHeight || (map.height * TILE);
+    const maxX = Math.max(0, worldW - VIEW_W);
+    const maxY = Math.max(0, worldH - VIEW_H);
     const tx = Math.max(0, Math.min(maxX, state.player.x - VIEW_W * 0.5));
     const ty = Math.max(0, Math.min(maxY, state.player.y - VIEW_H * 0.5));
     state.cam.x += (tx - state.cam.x) * Math.min(1, dt * 7);
     state.cam.y += (ty - state.cam.y) * Math.min(1, dt * 7);
 
-    // 小鸡随机啄食漫步
+    // 小鸡随机啄食漫步（竹篱笆鸡圈内按 bounds 漫步）
     for (const ch of state.chickens) {
       if (ch.map !== state.mapId) continue;
       ch.timer -= dt;
@@ -611,14 +626,22 @@
       }
       const ncx = ch.x + ch.vx * dt;
       const ncy = ch.y + ch.vy * dt;
-      if (canWalkAt(ncx, ncy)) { ch.x = ncx; ch.y = ncy; }
-      else { ch.vx = -ch.vx; ch.vy = -ch.vy; }
+      if (ch.bounds) {
+        if (ncx >= ch.bounds.x0 && ncx <= ch.bounds.x1) ch.x = ncx; else ch.vx = -ch.vx;
+        if (ncy >= ch.bounds.y0 && ncy <= ch.bounds.y1) ch.y = ncy; else ch.vy = -ch.vy;
+      } else if (canWalkAt(ncx, ncy)) {
+        ch.x = ncx; ch.y = ncy;
+      } else {
+        ch.vx = -ch.vx; ch.vy = -ch.vy;
+      }
     }
 
-    // 乡道货车驰骋
-    for (const tr of state.trucks) {
-      tr.y += 420 * dt;
-      if (tr.y > map.height * TILE + 260) tr.y = -320 - Math.random() * 400;
+    // 乡道货车驰骋（仅程序化乡道图使用）
+    if (!map.paintedMap) {
+      for (const tr of state.trucks) {
+        tr.y += 420 * dt;
+        if (tr.y > worldH + 260) tr.y = -320 - Math.random() * 400;
+      }
     }
 
     // 门传送检测
@@ -661,41 +684,92 @@
     const camX = Math.round(state.cam.x);
     const camY = Math.round(state.cam.y);
 
-    ctx.fillStyle = map.indoor ? "#1c222e" : "#567d44";
+    ctx.fillStyle = map.indoor ? "#151924" : "#678d4e";
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-    // 1. 仅绘制视口内地面图块
+    // 1. 室外使用即梦 16:9 实景厚涂大地图（或回退程序化图块）；室内渲染石板/木地板
+    const worldW = map.pixelWidth || (map.width * TILE);
+    const worldH = map.pixelHeight || (map.height * TILE);
     const startX = Math.max(0, Math.floor(camX / TILE));
     const endX = Math.min(map.width - 1, Math.ceil((camX + VIEW_W) / TILE));
     const startY = Math.max(0, Math.floor(camY / TILE));
     const endY = Math.min(map.height - 1, Math.ceil((camY + VIEW_H) / TILE));
-    const waterFrame = Math.floor(state.timeAcc * 2.5) % 3;
 
-    for (let ty = startY; ty <= endY; ty++) {
-      const row = map.grid[ty];
-      for (let tx = startX; tx <= endX; tx++) {
-        const ch = row[tx];
-        const vHash = (tx * 13 + ty * 37) >>> 0;
-        let tileImg;
-        if (ch === "G") tileImg = atlas.grass[vHash % 4];
-        else if (ch === "E") tileImg = atlas.earth[vHash % 4];
-        else if (ch === "D") tileImg = atlas.dirt[vHash % 2];
-        else if (ch === "W") tileImg = atlas.water[(waterFrame + (vHash % 2)) % 3];
-        else if (ch === "R") tileImg = atlas.paddy[0];
-        else if (ch === "S") tileImg = atlas.stone[vHash % 3];
-        else if (ch === "F") tileImg = atlas.wood[vHash % 2];
-        else if (ch === "A") tileImg = atlas.asphalt[tx === 40 && ty % 2 === 0 ? 1 : 0];
-        else tileImg = atlas.wall[0];
+    if (!map.indoor && map.paintedMap && state.imgs.village_map) {
+      const pImg = state.imgs.village_map;
+      const sx = (camX / worldW) * pImg.width;
+      const sy = (camY / worldH) * pImg.height;
+      const sw = (VIEW_W / worldW) * pImg.width;
+      const sh = (VIEW_H / worldH) * pImg.height;
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(pImg, sx, sy, sw, sh, 0, 0, VIEW_W, VIEW_H);
 
-        const sx = tx * TILE - camX;
-        const sy = ty * TILE - camY;
-        ctx.drawImage(tileImg, sx, sy);
+      // 十块水田细腻的夏日微风水面反光闪烁（极轻薄，不遮挡原画笔触）
+      if (state.weather === "sunny" && state.totalMinutes / 60 < 18.8) {
+        ctx.fillStyle = "rgba(255, 252, 224, 0.14)";
+        for (let pi = 0; pi < (map.paddyRects || []).length; pi++) {
+          const pr = map.paddyRects[pi];
+          for (let k = 0; k < 5; k++) {
+            const gx = pr.x + ((k * 0.21 + 0.12) * pr.w) + Math.sin(state.timeAcc * 1.4 + pi + k) * 9 - camX;
+            const gy = pr.y + ((k * 0.18 + 0.16) * pr.h) - camY;
+            if (gx > -40 && gx < VIEW_W + 40 && gy > -20 && gy < VIEW_H + 20) {
+              const alpha = 0.08 + 0.08 * Math.abs(Math.sin(state.timeAcc * 2.1 + k * 1.3 + pi));
+              ctx.fillStyle = `rgba(255, 252, 226, ${alpha.toFixed(3)})`;
+              ctx.fillRect(gx, gy, 18 + (k % 3) * 8, 2);
+            }
+          }
+        }
+      }
+      ctx.restore();
+    } else if (!map.indoor && atlas.villageGround) {
+      ctx.drawImage(atlas.villageGround, camX, camY, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
 
-        // 水田动态摇曳禾苗
-        if (ch === "R") {
-          const sway = Math.sin(state.timeAcc * 2.4 + tx * 0.7 + ty * 0.5) * 3;
-          ctx.strokeStyle = "#76b04f";
-          ctx.lineWidth = 2;
+      // 小溪动态流水纹 + 西南鱼塘锦鲤剪影与涟漪
+      ctx.save();
+      ctx.strokeStyle = "rgba(235, 248, 246, 0.36)";
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 16; i++) {
+        const wy = ((i * 64 + state.timeAcc * 32) % (20 * TILE));
+        if (wy > 14.8 * TILE && wy < 16.8 * TILE) continue; // 避开木桥上面
+        const wx = 10.0 * TILE + Math.sin((wy / TILE) * 0.42) * 14 + ((i % 3) - 1) * 12 - camX;
+        const sy = wy - camY;
+        if (sy > -20 && sy < VIEW_H + 20) {
+          ctx.beginPath();
+          ctx.moveTo(wx, sy);
+          ctx.lineTo(wx + Math.sin(state.timeAcc + i) * 3, sy + 16);
+          ctx.stroke();
+        }
+      }
+      // 鱼塘游鱼黑墨剪影
+      for (let f = 0; f < 4; f++) {
+        const ang = state.timeAcc * (0.45 + f * 0.1) + f * 1.6;
+        const fx = (10.0 + Math.cos(ang) * (1.8 + f * 0.4)) * TILE - camX;
+        const fy = (24.4 + Math.sin(ang * 1.2) * 1.3) * TILE - camY;
+        if (fx > -40 && fx < VIEW_W + 40 && fy > -40 && fy < VIEW_H + 40) {
+          ctx.save();
+          ctx.translate(fx, fy);
+          ctx.rotate(ang + Math.PI * 0.5);
+          ctx.fillStyle = "rgba(24, 42, 48, 0.42)";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 10, 3.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+
+      // 水田动态摇曳水墨禾苗（随角色经过轻轻摆动）
+      for (let ty = Math.max(19, startY); ty <= Math.min(29, endY); ty++) {
+        const row = map.grid[ty];
+        for (let tx = startX; tx <= endX; tx++) {
+          if (row[tx] !== "R") continue;
+          const sx = tx * TILE - camX;
+          const sy = ty * TILE - camY;
+          const sway = Math.sin(state.timeAcc * 2.2 + tx * 0.7 + ty * 0.5) * 3.5;
+          ctx.strokeStyle = "#5f9849";
+          ctx.lineWidth = 1.9;
           for (let k = 0; k < 3; k++) {
             const rx = sx + 10 + k * 14;
             const ry = sy + 36 - (k % 2) * 10;
@@ -706,6 +780,19 @@
             ctx.lineTo(rx + sway + 4, ry - 15);
             ctx.stroke();
           }
+        }
+      }
+    } else {
+      for (let ty = startY; ty <= endY; ty++) {
+        const row = map.grid[ty];
+        for (let tx = startX; tx <= endX; tx++) {
+          const ch = row[tx];
+          if (ch === "#" && (tx <= 0 || tx >= map.width - 1 || ty <= 0 || ty >= map.height - 1)) continue;
+          const vHash = (tx * 13 + ty * 37) >>> 0;
+          let tileImg = atlas.wall[0];
+          if (ch === "S") tileImg = atlas.stone[vHash % 3];
+          else if (ch === "F") tileImg = atlas.wood[vHash % 2];
+          ctx.drawImage(tileImg, tx * TILE - camX, ty * TILE - camY);
         }
       }
     }
@@ -763,18 +850,21 @@
 
     for (const t of (map.trees || [])) {
       const spr = atlas.trees[t.kind];
+      if (!spr) continue;
+      const halfW = spr.trunk.width * 0.5;
+      const footY = spr.trunk.height - 16;
       drawList.push({
         y: t.y,
-        draw: () => ctx.drawImage(spr.trunk, t.x - 72 - camX, t.y - 154 - camY)
+        draw: () => ctx.drawImage(spr.trunk, t.x - halfW - camX, t.y - footY - camY)
       });
-      // 树冠略靠前一点并支持角色走进树后自动半透
-      const behind = Math.abs(state.player.x - t.x) < 62 && state.player.y < t.y && state.player.y > t.y - 125;
+      // 树冠/竹叶略靠前一点并支持角色走进树后自动半透
+      const behind = Math.abs(state.player.x - t.x) < 62 && state.player.y < t.y && state.player.y > t.y - 128;
       drawList.push({
         y: t.y + 4,
         draw: () => {
           ctx.save();
-          if (behind) ctx.globalAlpha = 0.52;
-          ctx.drawImage(spr.canopy, t.x - 72 - camX, t.y - 154 - camY);
+          if (behind) ctx.globalAlpha = 0.50;
+          ctx.drawImage(spr.canopy, t.x - halfW - camX, t.y - footY - camY);
           ctx.restore();
         }
       });
@@ -789,6 +879,7 @@
       });
     }
 
+    const chickenScale = map.paintedMap ? 0.68 : 1.0;
     for (const ch of state.chickens) {
       if (ch.map !== state.mapId) continue;
       const cf = atlas.chickens[Math.floor(state.timeAcc * 4 + ch.x) % 2];
@@ -797,7 +888,8 @@
         draw: () => {
           ctx.save();
           ctx.translate(ch.x - camX, ch.y - camY);
-          if (ch.vx < 0) ctx.scale(-1, 1);
+          if (ch.vx < 0) ctx.scale(-chickenScale, chickenScale);
+          else ctx.scale(chickenScale, chickenScale);
           ctx.drawImage(cf, -17, -28);
           ctx.restore();
         }
@@ -823,7 +915,31 @@
         drawList.push({
           y: n.y,
           draw: () => {
-            if (nSpr) ctx.drawImage(nSpr, n.x - 42 - camX, n.y - 102 - camY);
+            if (!nSpr) return;
+            if (map.paintedMap) {
+              ctx.drawImage(nSpr, n.x - 30 - camX, n.y - 74 - camY, 60, 78);
+            } else {
+              ctx.drawImage(nSpr, n.x - 42 - camX, n.y - 102 - camY);
+            }
+          }
+        });
+      }
+    }
+
+    // 实景大图前景树冠/芭蕉遮挡层（走入树后自动半透）
+    if (map.paintedMap && map.occluders) {
+      for (const occ of map.occluders) {
+        const occImg = state.imgs[occ.key];
+        if (!occImg) continue;
+        const behind = Math.abs(state.player.x - occ.trunkX) < occ.w * 0.55 &&
+          state.player.y < occ.yBase && state.player.y > occ.y - 12;
+        drawList.push({
+          y: occ.yBase + 6,
+          draw: () => {
+            ctx.save();
+            if (behind) ctx.globalAlpha = 0.54;
+            ctx.drawImage(occImg, occ.x - camX, occ.y - camY, occ.w, occ.h);
+            ctx.restore();
           }
         });
       }
@@ -836,9 +952,14 @@
         const gSheet = state.imgs.girl;
         const px = state.player.x - camX;
         const py = state.player.y - camY;
+        const isPainted = !!map.paintedMap;
+        const spriteSize = isPainted ? 76 : 96;
+        const halfSpr = spriteSize * 0.5;
+        const footOff = isPainted ? -69 : -87;
+
         ctx.fillStyle = "rgba(24, 30, 52, 0.34)";
         ctx.beginPath();
-        ctx.ellipse(px, py + 2, 19, 7, 0, 0, Math.PI * 2);
+        ctx.ellipse(px, py + 2, isPainted ? 15 : 19, isPainted ? 5.5 : 7, 0, 0, Math.PI * 2);
         ctx.fill();
 
         if (gSheet) {
@@ -848,8 +969,7 @@
           ctx.save();
           ctx.translate(px, py);
           if (state.player.facingLeft) ctx.scale(-1, 1);
-          // 256x256 脚底位于 231px -> 缩放到 96x96 时脚底偏移 -87px
-          ctx.drawImage(gSheet, col * 256, row * 256, 256, 256, -48, -87, 96, 96);
+          ctx.drawImage(gSheet, col * 256, row * 256, 256, 256, -halfSpr, footOff, spriteSize, spriteSize);
           ctx.restore();
         }
       }
@@ -858,8 +978,8 @@
     drawList.sort((a, b) => a.y - b.y);
     for (const item of drawList) item.draw();
 
-    // 东侧乡道行驶货车剪影
-    if (state.mapId === "village") {
+    // 东侧乡道行驶货车剪影（仅旧程序化地图）
+    if (state.mapId === "village" && !map.paintedMap) {
       for (const tr of state.trucks) {
         const tx = 40.3 * TILE - camX;
         const ty = tr.y - camY;
@@ -872,8 +992,35 @@
       }
     }
 
-    // 3. 实时环境昼夜/室内压暗/天气叠加 + 局部暖灯/天窗光柱/手电筒
+    // 3. 盛夏流云飘移大投影（仅室外晴天） + 实时环境昼夜光照层
+    if (!map.indoor && state.weather === "sunny" && state.totalMinutes / 60 < 19.0) {
+      ctx.save();
+      for (let c = 0; c < 3; c++) {
+        const cx = ((c * 720 + state.timeAcc * 22) % (worldW + 600)) - 300 - camX;
+        const cy = (c * 420 + 180 + Math.sin(state.timeAcc * 0.12 + c) * 60) - camY;
+        const cg = ctx.createRadialGradient(cx, cy, 40, cx, cy, 290);
+        cg.addColorStop(0, "rgba(44, 62, 92, 0.14)");
+        cg.addColorStop(0.6, "rgba(44, 62, 92, 0.08)");
+        cg.addColorStop(1, "rgba(44, 62, 92, 0)");
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 290, 150, -0.18, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     renderLightingLayer(camX, camY);
+
+    // 统一整屏 5% 轻宣纸纸纹叠色（仅程序化图使用，实景厚涂图保留原画纹理）
+    if (atlas.paperPattern && !map.paintedMap) {
+      ctx.save();
+      ctx.globalCompositeOperation = "multiply";
+      ctx.globalAlpha = 0.065;
+      ctx.fillStyle = atlas.paperPattern;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.restore();
+    }
 
     // 4. 白天水田蜻蜓与夜晚萤火虫 + 雷阵雨雨线
     const hr = state.totalMinutes / 60;
@@ -986,6 +1133,11 @@
       if (w === "sunny" && hr >= 8.0 && hr <= 17.5) {
         const spotX = (14.5 - ((hr - 8) / 9.5) * 4.2) * TILE;
         addLightPool(spotX, 6.2 * TILE, 170, isKitchenSkylightActive() ? "rgba(255, 225, 135, 0.78)" : "rgba(240, 210, 140, 0.45)");
+      }
+    } else if (!map.indoor && hr >= 17.5 && w !== "power_outage") {
+      // 傍晚与夜晚各家门窗漏出的暖色灯光晕
+      for (const nl of (map.nightLights || [])) {
+        addLightPool(nl.x, nl.y, nl.r, nl.col);
       }
     }
 
@@ -1214,6 +1366,10 @@
 
   async function boot() {
     state.atlas = window.WorldTiles.getAtlas();
+    if (!window.WorldMaps.village.paintedMap) {
+      state.atlas.villageGround = window.WorldTiles.buildVillageGround(window.WorldMaps.village);
+    }
+    state.atlas.paperPattern = ctx.createPattern(state.atlas.paperGrain, "repeat");
     try {
       const resp = await fetch("./data/game_data.json");
       state.data = await resp.json();
@@ -1228,14 +1384,35 @@
       console.warn("game_data.json fallback", e);
     }
 
-    const [girl, grandma, mapSketch, mapColor] = await Promise.all([
+    const [
+      girl, grandma, mapSketch, mapColor,
+      villageMap, canopyGrandma, canopyNeighbor, canopyBanana
+    ] = await Promise.all([
       loadImg("./assets/2d/characters/girl_albedo.png"),
       loadImg("./assets/2d/characters/grandma_idle_albedo.png"),
       loadImg("./assets/2d/map/map_sketch.png"),
-      loadImg("./assets/2d/map/map_color.png")
+      loadImg("./assets/2d/map/map_color.png"),
+      loadImg("./assets/2d/maps/village_map.jpg"),
+      loadImg("./assets/2d/maps/canopy_grandma_tree.png"),
+      loadImg("./assets/2d/maps/canopy_neighbor_tree.png"),
+      loadImg("./assets/2d/maps/canopy_banana_plant.png")
     ]);
-    state.imgs = { girl, grandma, map_sketch: mapSketch, map_color: mapColor };
+    state.imgs = {
+      girl,
+      grandma,
+      map_sketch: mapSketch,
+      map_color: mapColor,
+      village_map: villageMap,
+      canopy_grandma_tree: canopyGrandma,
+      canopy_neighbor_tree: canopyNeighbor,
+      canopy_banana_plant: canopyBanana
+    };
 
+    const sp = window.WorldMaps.village.spawn;
+    if (sp) {
+      state.player.x = sp[0];
+      state.player.y = sp[1];
+    }
     snapCamera();
     refreshHud();
     elLoading.classList.add("hidden");
