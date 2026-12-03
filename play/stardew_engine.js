@@ -673,22 +673,33 @@
     if (!map.indoor && atlas.villageGround) {
       ctx.drawImage(atlas.villageGround, camX, camY, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
 
-      // 水田动态摇曳水墨禾苗（随微风轻轻摆动）
+      // 水田动态摇曳向阳禾苗与轻微天光水面闪烁
+      const isSunnyDay = state.weather === "sunny" && state.totalMinutes / 60 < 18.8;
       for (let ty = Math.max(18, startY); ty <= Math.min(28, endY); ty++) {
         const row = map.grid[ty];
         for (let tx = startX; tx <= endX; tx++) {
           if (row[tx] !== "R") continue;
           const sx = tx * TILE - camX;
           const sy = ty * TILE - camY;
-          const sway = Math.sin(state.timeAcc * 2.2 + tx * 0.7 + ty * 0.5) * 3.5;
-          ctx.strokeStyle = "#5f9849";
+          const sway = Math.sin(state.timeAcc * 2.1 + tx * 0.48 + ty * 0.36) * 3.4;
+
+          if (isSunnyDay && ((tx * 7 + ty * 13) % 3 === 0)) {
+            const gAlpha = 0.08 + 0.12 * Math.abs(Math.sin(state.timeAcc * 2.2 + tx + ty));
+            ctx.fillStyle = `rgba(255, 252, 224, ${gAlpha.toFixed(3)})`;
+            ctx.fillRect(sx + 8 + ((tx * 11) % 16), sy + 20 + ((ty * 7) % 14), 16, 2);
+          }
+
           ctx.lineWidth = 1.9;
           for (let k = 0; k < 3; k++) {
             const rx = sx + 10 + k * 14;
             const ry = sy + 36 - (k % 2) * 10;
+            ctx.strokeStyle = "#7da838";
             ctx.beginPath();
             ctx.moveTo(rx, ry);
             ctx.lineTo(rx + sway - 2, ry - 18);
+            ctx.stroke();
+            ctx.strokeStyle = "#cbe064";
+            ctx.beginPath();
             ctx.moveTo(rx + 2, ry);
             ctx.lineTo(rx + sway + 4, ry - 15);
             ctx.stroke();
@@ -886,11 +897,11 @@
 
     renderLightingLayer(camX, camY);
 
-    // 统一整屏 5% 轻宣纸纸纹叠色（消除纯矢量块感）
+    // 统一整屏 3% 轻纸纹叠色（保持暖阳明度与冷蓝紫阴影清透）
     if (atlas.paperPattern) {
       ctx.save();
       ctx.globalCompositeOperation = "multiply";
-      ctx.globalAlpha = 0.065;
+      ctx.globalAlpha = 0.032;
       ctx.fillStyle = atlas.paperPattern;
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
       ctx.restore();

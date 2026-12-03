@@ -124,107 +124,204 @@
     });
   }
 
-  // --- 《小妖怪的夏天》水墨淡彩整张村落地面（对齐真实布局，无鱼塘与东侧公路） ---
+  // --- 无线厚涂电影插画风村落地面（暖黄盛夏阳光 vs 清透冷蓝紫阴影，对齐真实布局） ---
   function buildVillageGround(map) {
     const W = map.width * TILE;
     const H = map.height * TILE;
     return makeCanvas(W, H, (ctx) => {
       const rand = rngSeed(200508);
 
-      // 1. 熟宣暖米白基底 + 矿物质青绿盛夏草坡水彩底色
+      function dabBrush(x, y, rx, ry, rot, col) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function paintRoughPoly(x0, y0, w, h, jitter, col) {
+        ctx.save();
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        const pts = [
+          [x0 + (rand() - 0.5) * jitter, y0 + (rand() - 0.5) * jitter],
+          [x0 + w * 0.5, y0 + (rand() - 0.5) * jitter],
+          [x0 + w + (rand() - 0.5) * jitter, y0 + (rand() - 0.5) * jitter],
+          [x0 + w + (rand() - 0.5) * jitter, y0 + h * 0.5],
+          [x0 + w + (rand() - 0.5) * jitter, y0 + h + (rand() - 0.5) * jitter],
+          [x0 + w * 0.5, y0 + h + (rand() - 0.5) * jitter],
+          [x0 + (rand() - 0.5) * jitter, y0 + h + (rand() - 0.5) * jitter],
+          [x0 + (rand() - 0.5) * jitter, y0 + h * 0.5]
+        ];
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function paintCoolShadow(x, y, w, h, r, alpha = 0.24) {
+        ctx.save();
+        ctx.fillStyle = `rgba(58, 66, 112, ${alpha})`;
+        roundRect(ctx, x, y, w, h, r);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 1. 盛夏向阳草坡厚涂基底（暖黄绿受光 -> 中调油绿 -> 荫凉青苔绿）
       const baseGrad = ctx.createLinearGradient(0, 0, 0, H);
-      baseGrad.addColorStop(0.0, "#dce4c8");
-      baseGrad.addColorStop(0.14, "#86a766");
-      baseGrad.addColorStop(0.55, "#749a56");
-      baseGrad.addColorStop(1.0, "#668c4c");
+      baseGrad.addColorStop(0.0, "#a8c460");
+      baseGrad.addColorStop(0.22, "#92b853");
+      baseGrad.addColorStop(0.60, "#82aa4c");
+      baseGrad.addColorStop(1.0, "#6d9442");
       ctx.fillStyle = baseGrad;
       ctx.fillRect(0, 0, W, H);
 
-      // 柔和晕染大块草色明暗变化
-      for (let i = 0; i < 200; i++) {
-        const bx = rand() * W, by = 110 + rand() * (H - 110);
-        const rx = 50 + rand() * 130, ry = 35 + rand() * 85;
-        const g = ctx.createRadialGradient(bx, by, 4, bx, by, rx);
-        if (rand() > 0.45) {
-          g.addColorStop(0, "rgba(156, 188, 98, 0.26)");
-          g.addColorStop(1, "rgba(156, 188, 98, 0)");
-        } else {
-          g.addColorStop(0, "rgba(68, 106, 62, 0.22)");
-          g.addColorStop(1, "rgba(68, 106, 62, 0)");
-        }
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.ellipse(bx, by, rx, ry, rand() * Math.PI, 0, Math.PI * 2);
-        ctx.fill();
+      // 320 笔厚涂草坪笔触，形成丰富起伏的肌理
+      for (let i = 0; i < 320; i++) {
+        const bx = rand() * W;
+        const by = 90 + rand() * (H - 90);
+        const rx = 28 + rand() * 88;
+        const ry = 14 + rand() * 44;
+        const pick = rand();
+        const col = pick > 0.55
+          ? "rgba(196, 218, 102, 0.28)"
+          : pick > 0.22
+            ? "rgba(128, 174, 72, 0.22)"
+            : "rgba(64, 96, 68, 0.20)";
+        dabBrush(bx, by, rx, ry, (rand() - 0.5) * 1.4, col);
       }
 
-      // 2. 最北边远山青黛水墨层次
-      const mist = ctx.createLinearGradient(0, 0, 0, 180);
-      mist.addColorStop(0, "#d7e3db");
-      mist.addColorStop(0.65, "rgba(225, 232, 214, 0.65)");
-      mist.addColorStop(1, "rgba(225, 232, 214, 0)");
-      ctx.fillStyle = mist;
-      ctx.fillRect(0, 0, W, 180);
+      // 2. 最北边温暖夏雾远山灌木林带（y = 0..145）
+      const haze = ctx.createLinearGradient(0, 0, 0, 150);
+      haze.addColorStop(0, "rgba(196, 220, 152, 0.72)");
+      haze.addColorStop(0.65, "rgba(162, 196, 118, 0.36)");
+      haze.addColorStop(1, "rgba(162, 196, 118, 0)");
+      ctx.fillStyle = haze;
+      ctx.fillRect(0, 0, W, 150);
 
-      function drawMistyHill(normPts, fillCol) {
+      function drawSumHills(normPts, fillCol) {
         ctx.save();
         ctx.beginPath();
-        ctx.moveTo(0, 190);
+        ctx.moveTo(0, 155);
         for (const [nx, py] of normPts) ctx.lineTo(nx * W, py);
-        ctx.lineTo(W, 190);
+        ctx.lineTo(W, 155);
         ctx.closePath();
-        const hg = ctx.createLinearGradient(0, 10, 0, 175);
+        const hg = ctx.createLinearGradient(0, 10, 0, 150);
         hg.addColorStop(0, fillCol);
-        hg.addColorStop(1, "rgba(218, 228, 210, 0.0)");
+        hg.addColorStop(1, "rgba(168, 198, 114, 0)");
         ctx.fillStyle = hg;
         ctx.fill();
         ctx.restore();
       }
-      drawMistyHill([
-        [0, 96], [0.10, 52], [0.22, 80], [0.35, 32], [0.48, 66],
-        [0.62, 28], [0.76, 68], [0.89, 44], [1.0, 76]
-      ], "rgba(104, 134, 140, 0.44)");
-      drawMistyHill([
-        [0, 130], [0.13, 86], [0.28, 114], [0.43, 76], [0.57, 108],
-        [0.72, 80], [0.87, 112], [1.0, 88]
-      ], "rgba(86, 118, 104, 0.40)");
+      drawSumHills([
+        [0, 86], [0.12, 46], [0.25, 72], [0.39, 30], [0.54, 62],
+        [0.68, 28], [0.82, 64], [0.94, 42], [1.0, 68]
+      ], "rgba(116, 148, 112, 0.36)");
+      drawSumHills([
+        [0, 112], [0.16, 74], [0.33, 98], [0.50, 66], [0.66, 94],
+        [0.84, 72], [1.0, 86]
+      ], "rgba(86, 126, 78, 0.42)");
 
-      // 3. 北排三户门前沃场与屋后通道（晕染无硬边）
-      function paintWatercolorEarth(cx, cy, rx, ry, colIn, colOut) {
+      // 3. 北排三户门前沃场与屋后通道
+      function paintEarthYard(x0, y0, w, h, mainCol, sunCol, edgeCol) {
         ctx.save();
-        const g = ctx.createRadialGradient(cx, cy, Math.min(rx, ry) * 0.30, cx, cy, Math.max(rx, ry));
-        g.addColorStop(0, colIn);
-        g.addColorStop(0.76, colOut);
-        g.addColorStop(1, "rgba(206, 170, 114, 0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        // 外沿微晕草土过渡
+        paintRoughPoly(x0 - 8, y0 - 6, w + 16, h + 12, 12, "rgba(176, 148, 86, 0.38)");
+        paintRoughPoly(x0, y0, w, h, 8, edgeCol);
+        paintRoughPoly(x0 + 10, y0 + 8, w - 20, h - 16, 10, mainCol);
+        // 中心向阳暖亮区
+        const sg = ctx.createRadialGradient(x0 + w * 0.46, y0 + h * 0.48, 20, x0 + w * 0.5, y0 + h * 0.5, Math.max(w, h) * 0.62);
+        sg.addColorStop(0, sunCol);
+        sg.addColorStop(1, "rgba(244, 218, 160, 0)");
+        ctx.fillStyle = sg;
+        roundRect(ctx, x0, y0, w, h, 14);
         ctx.fill();
+        // 细碎夯土厚涂笔触（柔和低对比，避免椭圆斑点感）
+        for (let i = 0; i < 110; i++) {
+          const dx = x0 + 14 + rand() * (w - 28);
+          const dy = y0 + 12 + rand() * (h - 24);
+          dabBrush(dx, dy, 12 + rand() * 26, 6 + rand() * 14, rand() * Math.PI,
+            rand() > 0.45 ? "rgba(255, 240, 200, 0.16)" : "rgba(182, 138, 82, 0.13)");
+        }
         ctx.restore();
       }
-      // 屋后连通通道
-      paintWatercolorEarth(23.5 * TILE, 3.0 * TILE, 8.8 * TILE, 2.0 * TILE, "#d8bd8b", "rgba(206, 172, 118, 0.72)");
-      // 左邻居家沃场 (tx 2..12, ty 9..15)
-      paintWatercolorEarth(7.0 * TILE, 12.2 * TILE, 5.8 * TILE, 3.8 * TILE, "#dec28e", "rgba(206, 170, 118, 0.88)");
-      // 奶奶家主沃场 (tx 16..27, ty 9..15)
-      paintWatercolorEarth(21.8 * TILE, 12.3 * TILE, 6.8 * TILE, 3.9 * TILE, "#e4c892", "rgba(212, 176, 120, 0.94)");
-      // 右邻居家沃场 (tx 45..54, ty 9..15)
-      paintWatercolorEarth(49.8 * TILE, 12.2 * TILE, 5.5 * TILE, 3.8 * TILE, "#dcc090", "rgba(204, 170, 118, 0.88)");
 
-      // 4. 两条纵向窄间隔绿篱/浅水沟（左邻居与奶奶家之间、菜地与右邻居之间）
+      // 屋后沙土连通小路 (tx 16..33.4, ty 2.2..3.8)
+      paintEarthYard(16.0 * TILE, 2.3 * TILE, 17.4 * TILE, 1.5 * TILE, "#dfbc82", "rgba(242, 212, 152, 0.55)", "#c89f64");
+      // 左邻居家夯土沃场 (tx 1.9..12.6, ty 9.0..15.8)
+      paintEarthYard(1.9 * TILE, 9.0 * TILE, 10.7 * TILE, 6.8 * TILE, "#ead09a", "rgba(250, 232, 190, 0.72)", "#d5ae72");
+      // 右邻居家夯土沃场 (tx 44.8..54.5, ty 9.0..15.8)
+      paintEarthYard(44.8 * TILE, 9.0 * TILE, 9.7 * TILE, 6.8 * TILE, "#e8cc96", "rgba(248, 228, 184, 0.68)", "#d2ab70");
+
+      // 奶奶家主沃场 (tx 16.0..27.4, ty 9.0..15.8)：夯土底 + 手铺错落暖灰米黄石板
+      paintEarthYard(16.0 * TILE, 9.0 * TILE, 11.4 * TILE, 6.8 * TILE, "#e2c48c", "rgba(248, 226, 178, 0.65)", "#cca46c");
+      const slabPal = ["#f0ddb4", "#e5cca0", "#d9be92", "#dfd2b4", "#ecd6a8"];
+      const sx0 = 16.5 * TILE, sx1 = 26.8 * TILE, sy0 = 9.2 * TILE, sy1 = 15.3 * TILE;
+      for (let ry = sy0, rIdx = 0; ry < sy1 - 12; ry += 32, rIdx++) {
+        const rowOff = (rIdx % 2) * 20;
+        for (let rx = sx0 - rowOff; rx < sx1 - 16; rx += 46) {
+          const sw = 38 + Math.floor(rand() * 10);
+          const sh = 26 + Math.floor(rand() * 5);
+          const cx = Math.max(sx0, rx);
+          const cw = Math.min(sx1 - cx, sw);
+          if (cw < 18) continue;
+          // 跳过边缘风化露土带，让石板自然融入土院
+          if ((cx < sx0 + 28 || rx > sx1 - 46 || ry > sy1 - 36) && rand() > 0.55) continue;
+          const sCol = slabPal[Math.floor(rand() * slabPal.length)];
+          ctx.save();
+          ctx.fillStyle = "rgba(128, 106, 78, 0.34)";
+          roundRect(ctx, cx - 1, ry - 1, cw + 2, sh + 2, 4);
+          ctx.fill();
+          ctx.fillStyle = sCol;
+          roundRect(ctx, cx, ry, cw, sh, 3.5);
+          ctx.fill();
+          // 石板左上高光面
+          ctx.fillStyle = "rgba(255, 248, 226, 0.30)";
+          ctx.fillRect(cx + 2, ry + 1.5, cw - 6, 3);
+          ctx.restore();
+        }
+      }
+      // 奶奶家沃场西南/东南缘矮石坎，中间留宽石板出口连向横土路
+      function paintLowCurb(xStart, xEnd, yBase) {
+        for (let bx = xStart; bx < xEnd; bx += 22) {
+          paintCoolShadow(bx + 3, yBase + 4, 20, 12, 4, 0.24);
+          ctx.fillStyle = rand() > 0.5 ? "#9fa095" : "#878b84";
+          roundRect(ctx, bx, yBase, 18 + rand() * 5, 11 + rand() * 3, 4);
+          ctx.fill();
+          ctx.fillStyle = "rgba(236, 232, 212, 0.35)";
+          ctx.fillRect(bx + 2, yBase + 1.5, 12, 3);
+        }
+      }
+      paintLowCurb(16.1 * TILE, 20.6 * TILE, 15.65 * TILE);
+      paintLowCurb(23.5 * TILE, 27.3 * TILE, 15.65 * TILE);
+
+      // 屋檐投向三处沃场的冷蓝紫阴影（左上往右下斜射）
+      paintCoolShadow(2.2 * TILE, 8.85 * TILE, 8.6 * TILE, 24, 6, 0.24);
+      paintCoolShadow(16.4 * TILE, 9.0 * TILE, 11.1 * TILE, 26, 6, 0.22);
+      paintCoolShadow(27.5 * TILE, 8.9 * TILE, 3.8 * TILE, 22, 6, 0.22);
+      paintCoolShadow(45.1 * TILE, 8.85 * TILE, 8.6 * TILE, 24, 6, 0.24);
+
+      // 4. 两条纵向窄间隔绿篱（左邻与奶奶家之间、菜地与右邻之间，错落不规则灌木簇 + 冷蓝紫影）
       function paintDividerStrip(xMid) {
         ctx.save();
-        ctx.fillStyle = "rgba(62, 98, 56, 0.72)";
-        roundRect(ctx, xMid - 20, 3.0 * TILE, 40, 12.6 * TILE, 14);
-        ctx.fill();
-        ctx.fillStyle = "rgba(96, 142, 74, 0.65)";
-        for (let y = 3.4 * TILE; y <= 15.0 * TILE; y += 26) {
-          ctx.beginPath();
-          ctx.arc(xMid + Math.sin(y) * 5, y, 16, 0, Math.PI * 2);
-          ctx.fill();
+        paintCoolShadow(xMid - 8, 3.2 * TILE, 34, 12.6 * TILE, 14, 0.24);
+        // 连续深绿底层
+        for (let y = 3.2 * TILE; y <= 15.4 * TILE; y += 11 + rand() * 9) {
+          dabBrush(xMid + (rand() - 0.5) * 14, y, 13 + rand() * 9, 12 + rand() * 7, rand() * 2, "#386036");
         }
-        inkStroke(ctx, [[xMid - 14, 3.2 * TILE], [xMid - 14, 15.4 * TILE]], "rgba(56, 46, 34, 0.42)", 1.3);
-        inkStroke(ctx, [[xMid + 14, 3.2 * TILE], [xMid + 14, 15.4 * TILE]], "rgba(56, 46, 34, 0.42)", 1.3);
+        // 中层错落叶团
+        for (let y = 3.2 * TILE; y <= 15.4 * TILE; y += 9 + rand() * 10) {
+          dabBrush(xMid - 3 + (rand() - 0.5) * 14, y - 2, 10 + rand() * 7, 8 + rand() * 6, rand() * 2,
+            rand() > 0.45 ? "#5a903e" : "#497d38");
+        }
+        // 左上向阳散碎亮黄绿叶面
+        for (let y = 3.3 * TILE; y <= 15.2 * TILE; y += 10 + rand() * 12) {
+          dabBrush(xMid - 7 + (rand() - 0.5) * 10, y - 4, 6 + rand() * 6, 5 + rand() * 4, rand() * 2, "#a8ca50");
+        }
         ctx.restore();
       }
       paintDividerStrip(14.0 * TILE);
@@ -232,44 +329,86 @@
 
       // 5. 农家菜地（偏屋与鸡圈右侧，tx 34.2..41.8, ty 4.2..15.2）
       ctx.save();
-      ctx.fillStyle = "#6e563f";
-      roundRect(ctx, 34.2 * TILE, 4.2 * TILE, 7.6 * TILE, 11.0 * TILE, 8);
-      ctx.fill();
-      // 菜地竹围边细线
-      ctx.strokeStyle = "rgba(92, 68, 42, 0.62)";
-      ctx.lineWidth = 2.4;
-      roundRect(ctx, 34.2 * TILE, 4.2 * TILE, 7.6 * TILE, 11.0 * TILE, 8);
+      paintCoolShadow(34.35 * TILE, 4.35 * TILE, 7.65 * TILE, 11.0 * TILE, 8, 0.22);
+      paintRoughPoly(34.2 * TILE, 4.2 * TILE, 7.6 * TILE, 11.0 * TILE, 4, "#735339");
+      ctx.strokeStyle = "#b58d52";
+      ctx.lineWidth = 3.2;
+      roundRect(ctx, 34.2 * TILE, 4.2 * TILE, 7.6 * TILE, 11.0 * TILE, 7);
       ctx.stroke();
-      // 4 列分垄种菜（青菜、辣椒、紫茄子）
+
+      // 北段葱绿菜畦 (ty 4.5..6.0)
+      for (let r = 0; r < 2; r++) {
+        const ry = (4.55 + r * 0.78) * TILE;
+        paintRoughPoly(34.55 * TILE, ry, 6.9 * TILE, 0.56 * TILE, 3, "#5a412c");
+        for (let vx = 34.8 * TILE; vx < 41.2 * TILE; vx += 14 + rand() * 8) {
+          const vy = ry + 11 + (rand() - 0.5) * 4;
+          dabBrush(vx, vy + 2, 8 + rand() * 4, 6 + rand() * 3, rand(), "#467d39");
+          dabBrush(vx - 2, vy - 1, 5 + rand() * 3, 4 + rand() * 2, rand(), "#8cb844");
+          if (rand() > 0.74) {
+            ctx.fillStyle = "#f9f3d8";
+            ctx.beginPath(); ctx.arc(vx + 3, vy - 2, 2.0, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+
+      // 南段 4 列纵垄（多叶簇菜丛 + 辣椒茄子）
       for (let col = 0; col < 4; col++) {
         const bx = (34.6 + col * 1.75) * TILE;
-        ctx.fillStyle = "#5c4530";
-        roundRect(ctx, bx, 6.3 * TILE, 1.35 * TILE, 8.4 * TILE, 5);
-        ctx.fill();
-        for (let vy = 6.8 * TILE; vy < 14.3 * TILE; vy += 24) {
-          ctx.fillStyle = (col + Math.floor(vy)) % 2 === 0 ? "#4d8a45" : "#62a34e";
-          ctx.beginPath();
-          ctx.arc(bx + 18, vy, 11, 0, Math.PI * 2);
-          ctx.arc(bx + 44, vy + 4, 10, 0, Math.PI * 2);
-          ctx.fill();
-          if (col === 1 && Math.floor(vy) % 3 === 0) {
-            ctx.fillStyle = "#d94030";
-            ctx.beginPath(); ctx.arc(bx + 32, vy + 2, 3.2, 0, Math.PI * 2); ctx.fill();
-          } else if (col === 2 && Math.floor(vy) % 3 === 0) {
-            ctx.fillStyle = "#6b3878";
-            ctx.beginPath(); ctx.ellipse(bx + 30, vy + 3, 3.4, 5.2, 0.2, 0, Math.PI * 2); ctx.fill();
+        paintRoughPoly(bx, 6.35 * TILE, 1.35 * TILE, 8.35 * TILE, 3, "#60442e");
+        ctx.fillStyle = "rgba(154, 116, 78, 0.36)";
+        ctx.fillRect(bx + 6, 6.45 * TILE, 1.15 * TILE, 8.1 * TILE);
+        for (let vy = 6.7 * TILE; vy < 14.35 * TILE; vy += 17 + rand() * 8) {
+          const cxL = bx + 18 + (rand() - 0.5) * 5;
+          const cxR = bx + 44 + (rand() - 0.5) * 5;
+          dabBrush(cxL + 4, vy + 5, 11 + rand() * 4, 8, rand(), "rgba(52, 46, 76, 0.30)");
+          dabBrush(cxR + 4, vy + 7, 10 + rand() * 4, 7, rand(), "rgba(52, 46, 76, 0.30)");
+          for (let sub = 0; sub < 2; sub++) {
+            const ox = (sub - 0.5) * 7;
+            const oy = (rand() - 0.5) * 6;
+            dabBrush(cxL + ox, vy + oy, 7 + rand() * 4, 5 + rand() * 3, rand(), "#3b7034");
+            dabBrush(cxL + ox - 2, vy + oy - 2, 5 + rand() * 3, 4 + rand() * 2, rand(), (col + sub) % 2 === 0 ? "#66a342" : "#9dc44a");
+            dabBrush(cxR + ox, vy + oy + 2, 7 + rand() * 3, 5 + rand() * 3, rand(), "#447a3a");
+            dabBrush(cxR + ox - 2, vy + oy, 5 + rand() * 3, 4 + rand() * 2, rand(), "#7db646");
+          }
+          if (col === 1 && rand() > 0.62) {
+            ctx.fillStyle = "#dc3d2a";
+            ctx.beginPath(); ctx.ellipse(bx + 26 + rand() * 14, vy + 3, 2.5, 4.2, 0.2, 0, Math.PI * 2); ctx.fill();
+          } else if (col === 2 && rand() > 0.60) {
+            ctx.fillStyle = "#5c266c";
+            ctx.beginPath(); ctx.ellipse(bx + 25 + rand() * 14, vy + 4, 3.4, 5.6, 0.15, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "rgba(182, 128, 204, 0.65)";
+            ctx.beginPath(); ctx.arc(bx + 30, vy + 2, 1.3, 0, Math.PI * 2); ctx.fill();
           }
         }
       }
       ctx.restore();
 
-      // 6. 竹篱笆鸡圈地面与北/左/右三面篱笆（南面正门竹篱作为 Y 排序前景道具单独绘制）
+      // 6. 竹篱笆鸡圈地面与北/左/右三面篱笆（暖尘土 + 刨土纹理 + 围栏冷影）
       ctx.save();
       const cx0 = 27.7 * TILE, cy0 = 10.0 * TILE, cw = 4.0 * TILE, ch = 5.2 * TILE;
-      ctx.fillStyle = "#c8a472";
+      paintCoolShadow(cx0 + 5, cy0 + 5, cw, ch, 8, 0.22);
+      ctx.fillStyle = "#d8b074";
       roundRect(ctx, cx0, cy0, cw, ch, 8);
       ctx.fill();
-      ctx.strokeStyle = "#8f6b3c";
+      for (let i = 0; i < 42; i++) {
+        dabBrush(cx0 + 14 + rand() * (cw - 28), cy0 + 14 + rand() * (ch - 28),
+          8 + rand() * 14, 5 + rand() * 8, rand() * Math.PI,
+          rand() > 0.5 ? "rgba(196, 152, 90, 0.42)" : "rgba(244, 214, 152, 0.36)");
+      }
+      // 零星稻草碎末
+      ctx.strokeStyle = "#eed18a";
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 28; i++) {
+        const sx = cx0 + 16 + rand() * (cw - 32);
+        const sy = cy0 + 16 + rand() * (ch - 32);
+        const a = rand() * Math.PI;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(a) * 8, sy + Math.sin(a) * 8); ctx.stroke();
+      }
+      // 北/左内阴影带
+      paintCoolShadow(cx0 + 3, cy0 + 3, cw - 6, 14, 4, 0.18);
+      paintCoolShadow(cx0 + 3, cy0 + 3, 12, ch - 6, 4, 0.16);
+      // 北/左/右竹篱笆
+      ctx.strokeStyle = "#966c3a";
       ctx.lineWidth = 4.5;
       ctx.beginPath();
       ctx.moveTo(cx0, cy0 + ch);
@@ -278,100 +417,154 @@
       ctx.lineTo(cx0 + cw, cy0 + ch);
       ctx.stroke();
       for (let fx = cx0 + 8; fx <= cx0 + cw - 8; fx += 14) {
-        ctx.fillStyle = "#a67f48";
+        ctx.fillStyle = "#b88e50";
         ctx.fillRect(fx, cy0 - 6, 4, 14);
       }
       for (let fy = cy0 + 8; fy <= cy0 + ch - 8; fy += 16) {
-        ctx.fillStyle = "#9b7440";
+        ctx.fillStyle = "#ad8348";
         ctx.fillRect(cx0 - 2, fy, 6, 10);
         ctx.fillRect(cx0 + cw - 4, fy, 6, 10);
       }
       ctx.restore();
 
-      // 7. 横向主土路 + 纵向南下土路 + 菜地两侧小路（使用 flat butt 端帽避免十字路口凸起包边）
-      function paintSoftPath(pts, width, col = "#c7a16e", drawCenterDash = false) {
+      // 7. 泥土田埂 + 横向主土路 + 纵向南下土路 + 菜地小径（无锯齿虚线、暖金高光路面）
+      function paintOchreRoad(pts, width, colMain, colLight, isRidge = false) {
         ctx.save();
         ctx.lineCap = "butt";
         ctx.lineJoin = "round";
-        ctx.strokeStyle = "rgba(168, 132, 84, 0.32)";
-        ctx.lineWidth = width + 12;
+        // 草土柔边过渡
+        ctx.strokeStyle = isRidge ? "rgba(116, 146, 62, 0.55)" : "rgba(176, 140, 78, 0.42)";
+        ctx.lineWidth = width + 14;
         ctx.beginPath();
         pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
         ctx.stroke();
-        ctx.strokeStyle = col;
+        // 主土路面
+        ctx.strokeStyle = colMain;
         ctx.lineWidth = width;
         ctx.stroke();
-        if (drawCenterDash) {
-          ctx.strokeStyle = "rgba(92, 66, 44, 0.24)";
-          ctx.lineWidth = 1.4;
-          ctx.setLineDash([12, 8]);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-      // 先画田埂与分支小路，再画主土路盖缝，避免十字路口压线！
-      paintSoftPath([[1.5 * TILE, 23.5 * TILE], [54.5 * TILE, 23.5 * TILE]], 32, "#97915c");
-      paintSoftPath([[1.5 * TILE, 28.5 * TILE], [54.5 * TILE, 28.5 * TILE]], 32, "#97915c");
-      for (const rx of [1.5, 10.5, 32.5, 43.5, 54.5]) {
-        paintSoftPath([[rx * TILE, 17.6 * TILE], [rx * TILE, 28.8 * TILE]], 28, "#97915c");
-      }
-      paintSoftPath([[33.5 * TILE, 3.5 * TILE], [33.5 * TILE, 16.5 * TILE]], 36, "#c29c6a");
-      paintSoftPath([[42.5 * TILE, 3.5 * TILE], [42.5 * TILE, 16.5 * TILE]], 36, "#c29c6a");
-      paintSoftPath([[33.2 * TILE, 3.5 * TILE], [42.8 * TILE, 3.5 * TILE]], 32, "#c29c6a");
-      // 南下纵向主土路 (tx 19..21，平接横向土路)
-      paintSoftPath([[20.5 * TILE, 17.5 * TILE], [20.5 * TILE, H]], 116, "#caa674", false);
-      // 东西贯通主土路 (ty 16..17，最后铺设盖住接缝)
-      paintSoftPath([[0, 16.9 * TILE], [W, 16.9 * TILE]], 88, "#caa674", false);
-
-      // 8. 精确绘制南半区 10 块水田（直接读取 map.paddyBlocks，保证与碰撞 100% 重合）
-      function paintPaddyPool(x0, y0, w, h, seedOff) {
-        ctx.save();
-        const r = 10;
-        const g = ctx.createLinearGradient(x0, y0, x0, y0 + h);
-        g.addColorStop(0, "#629b8e");
-        g.addColorStop(0.55, "#4c867c");
-        g.addColorStop(1, "#3f746c");
-        ctx.fillStyle = g;
-        roundRect(ctx, x0, y0, w, h, r);
-        ctx.fill();
-        const skyRef = ctx.createRadialGradient(x0 + w * 0.4, y0 + h * 0.3, 10, x0 + w * 0.4, y0 + h * 0.4, w * 0.65);
-        skyRef.addColorStop(0, "rgba(214, 238, 230, 0.25)");
-        skyRef.addColorStop(1, "rgba(214, 238, 230, 0)");
-        ctx.fillStyle = skyRef;
-        roundRect(ctx, x0, y0, w, h, r);
-        ctx.fill();
-        ctx.strokeStyle = "rgba(68, 52, 36, 0.52)";
-        ctx.lineWidth = 2.2;
-        ctx.setLineDash([18, 5, 30, 4]);
-        ctx.lineDashOffset = seedOff;
-        roundRect(ctx, x0 - 2, y0 - 2, w + 4, h + 4, r);
+        // 中心向阳暖亮受光带
+        ctx.strokeStyle = colLight;
+        ctx.lineWidth = width * 0.46;
         ctx.stroke();
         ctx.restore();
       }
-      (map.paddyBlocks || []).forEach(([bx, by, bw, bh], idx) => {
-        paintPaddyPool(bx * TILE + 4, by * TILE + 4, bw * TILE - 8, bh * TILE - 8, idx * 7);
+      // 先画田埂与菜地小路
+      paintOchreRoad([[1.5 * TILE, 23.5 * TILE], [54.5 * TILE, 23.5 * TILE]], 32, "#a88b53", "rgba(218, 190, 128, 0.45)", true);
+      paintOchreRoad([[1.5 * TILE, 28.5 * TILE], [54.5 * TILE, 28.5 * TILE]], 32, "#a88b53", "rgba(218, 190, 128, 0.45)", true);
+      for (const rx of [1.5, 10.5, 32.5, 43.5, 54.5]) {
+        paintOchreRoad([[rx * TILE, 17.6 * TILE], [rx * TILE, 28.8 * TILE]], 28, "#a88b53", "rgba(218, 190, 128, 0.45)", true);
+      }
+      paintOchreRoad([[33.5 * TILE, 3.5 * TILE], [33.5 * TILE, 16.5 * TILE]], 36, "#d7a158", "rgba(244, 210, 142, 0.55)");
+      paintOchreRoad([[42.5 * TILE, 3.5 * TILE], [42.5 * TILE, 16.5 * TILE]], 36, "#d7a158", "rgba(244, 210, 142, 0.55)");
+      paintOchreRoad([[33.2 * TILE, 3.5 * TILE], [42.8 * TILE, 3.5 * TILE]], 32, "#d7a158", "rgba(244, 210, 142, 0.55)");
+      // 南下纵向主土路 (tx 19..21，平接横向土路下缘避免压过横路)
+      paintOchreRoad([[20.5 * TILE, 17.75 * TILE], [20.5 * TILE, H]], 116, "#dfa85f", "#f0ca82");
+      for (let i = 0; i < 90; i++) {
+        const x = 19.6 * TILE + rand() * (1.8 * TILE);
+        const y = 17.9 * TILE + rand() * (H - 18.0 * TILE);
+        dabBrush(x, y, 3 + rand() * 5, 10 + rand() * 20, (rand() - 0.5) * 0.2,
+          rand() > 0.45 ? "rgba(252, 232, 178, 0.22)" : "rgba(184, 126, 64, 0.16)");
+      }
+      // 东西贯通主土路 (ty 16..17，最后铺设干净盖住丁字接缝)
+      paintOchreRoad([[0, 16.9 * TILE], [W, 16.9 * TILE]], 88, "#dfa85f", "#f0ca82");
+      for (let i = 0; i < 180; i++) {
+        const x = rand() * W;
+        const y = 16.25 * TILE + rand() * (1.3 * TILE);
+        dabBrush(x, y, 8 + rand() * 20, 2.5 + rand() * 4, (rand() - 0.5) * 0.15,
+          rand() > 0.45 ? "rgba(252, 232, 178, 0.24)" : "rgba(184, 126, 64, 0.16)");
+      }
+
+      // 横土路南缘靠水田边生长的自然灌木丛（簇状参差分布，不再像等距串珠）
+      for (const [s0, s1] of [[2.2, 9.6], [11.3, 18.6], [22.4, 31.6], [33.4, 42.6], [44.4, 53.6]]) {
+        for (let sx = s0 * TILE; sx < s1 * TILE; sx += 24 + rand() * 26) {
+          const sy = 18.18 * TILE + (rand() - 0.5) * 9;
+          const sz = 0.75 + rand() * 0.6;
+          dabBrush(sx + 6, sy + 7, 14 * sz, 7 * sz, 0, "rgba(54, 64, 104, 0.25)");
+          dabBrush(sx - 4, sy + 2, 10 * sz, 7 * sz, rand(), "#427638");
+          dabBrush(sx + 5, sy + 1, 9 * sz, 6 * sz, rand(), "#4e843c");
+          dabBrush(sx - 2, sy - 2, 8 * sz, 5 * sz, rand(), "#94c048");
+        }
+      }
+
+      // 8. 精确绘制南半区 10 块向阳黄绿水田（柔和色块过渡 + 禾苗笔触，无波点椭圆）
+      function paintSunlitPaddy(x0, y0, w, h) {
+        ctx.save();
+        const r = 9;
+        // 水面天空倒影与阴影斜向渐变
+        const wg = ctx.createLinearGradient(x0, y0, x0 + w * 0.7, y0 + h);
+        wg.addColorStop(0.0, "#4e7b66");
+        wg.addColorStop(0.32, "#6c9880");
+        wg.addColorStop(0.70, "#b8cea2");
+        wg.addColorStop(1.0, "#dce4c2");
+        ctx.fillStyle = wg;
+        roundRect(ctx, x0, y0, w, h, r);
+        ctx.fill();
+
+        ctx.save();
+        roundRect(ctx, x0, y0, w, h, r);
+        ctx.clip();
+        // 大块柔和云影水面反光
+        for (let c = 0; c < 4; c++) {
+          const rx = x0 + (0.25 + rand() * 0.60) * w;
+          const ry = y0 + (0.22 + rand() * 0.60) * h;
+          dabBrush(rx, ry, 34 + rand() * 48, 18 + rand() * 22, -0.22, "rgba(240, 246, 222, 0.34)");
+        }
+        // 大块向阳暖黄绿 / 荫凉翠绿水稻底晕（软边融合，无规则点阵）
+        for (let b = 0; b < 32; b++) {
+          const rx = x0 + rand() * w;
+          const ry = y0 + rand() * h;
+          const sunF = ((rx - x0) / w) * 0.45 + ((ry - y0) / h) * 0.55;
+          dabBrush(rx, ry, 28 + rand() * 34, 16 + rand() * 18, (rand() - 0.5) * 0.4,
+            sunF > 0.44 ? "rgba(176, 212, 68, 0.34)" : "rgba(78, 134, 52, 0.32)");
+        }
+        // 北/西田埂落入水中的冷蓝紫倒影带
+        paintCoolShadow(x0 - 4, y0 - 4, w + 8, 20, 0, 0.28);
+        paintCoolShadow(x0 - 4, y0 - 4, 16, h + 8, 0, 0.24);
+
+        // 细密短促的水稻禾苗垂直笔触
+        ctx.lineWidth = 1.6;
+        for (let gy = y0 + 14; gy < y0 + h - 8; gy += 16) {
+          for (let gx = x0 + 12; gx < x0 + w - 10; gx += 16) {
+            const jx = gx + (rand() - 0.5) * 9;
+            const jy = gy + (rand() - 0.5) * 7;
+            const sunFactor = ((jx - x0) / w) * 0.45 + ((jy - y0) / h) * 0.55;
+            ctx.strokeStyle = sunFactor > 0.44 ? "rgba(178, 214, 70, 0.72)" : "rgba(88, 142, 54, 0.70)";
+            ctx.beginPath();
+            ctx.moveTo(jx, jy + 5);
+            ctx.lineTo(jx - 2, jy - 6);
+            ctx.moveTo(jx + 3, jy + 5);
+            ctx.lineTo(jx + 4, jy - 5);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // 自然草土田埂边缘柔框（无黑虚线）
+        ctx.strokeStyle = "rgba(86, 108, 48, 0.55)";
+        ctx.lineWidth = 2.6;
+        roundRect(ctx, x0, y0, w, h, r);
+        ctx.stroke();
+        ctx.restore();
+      }
+      (map.paddyBlocks || []).forEach(([bx, by, bw, bh]) => {
+        paintSunlitPaddy(bx * TILE + 4, by * TILE + 4, bw * TILE - 8, bh * TILE - 8);
       });
 
-      // 9. 全村手绘干笔小草簇、碎石与田埂小黄花点缀
-      for (let i = 0; i < 520; i++) {
+      // 9. 全村向阳草叶点缀与暖尘石粒
+      for (let i = 0; i < 480; i++) {
         const x = rand() * W;
-        const y = 110 + rand() * (H - 130);
+        const y = 100 + rand() * (H - 120);
         const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
         const ch = (map.grid[ty] && map.grid[ty][tx]) || "G";
         if (ch === "G") {
-          inkStroke(ctx, [[x, y], [x - 3, y - 6]], "rgba(52, 82, 42, 0.55)", 1.3);
-          inkStroke(ctx, [[x + 3, y], [x + 6, y - 5]], "rgba(52, 82, 42, 0.50)", 1.3);
-          if (rand() > 0.80) {
-            ctx.fillStyle = rand() > 0.5 ? "#f7e38d" : "#faf3e3";
-            ctx.beginPath();
-            ctx.arc(x + 2, y - 5, 2.6, 0, Math.PI * 2);
-            ctx.fill();
+          dabBrush(x, y, 3.5, 1.5, -0.4, rand() > 0.5 ? "rgba(188, 218, 92, 0.55)" : "rgba(62, 98, 48, 0.45)");
+          if (rand() > 0.84) {
+            ctx.fillStyle = rand() > 0.5 ? "#fbe996" : "#fff8e8";
+            ctx.beginPath(); ctx.arc(x + 2, y - 3, 2.3, 0, Math.PI * 2); ctx.fill();
           }
         } else if (ch === "E" || ch === "D") {
-          ctx.fillStyle = rand() > 0.5 ? "rgba(116, 86, 56, 0.28)" : "rgba(246, 232, 200, 0.25)";
-          ctx.beginPath();
-          ctx.arc(x, y, 1.5 + rand() * 1.8, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.fillStyle = rand() > 0.5 ? "rgba(154, 108, 60, 0.25)" : "rgba(255, 242, 206, 0.34)";
+          ctx.beginPath(); ctx.arc(x, y, 1.4 + rand() * 1.8, 0, Math.PI * 2); ctx.fill();
         }
       }
     });
