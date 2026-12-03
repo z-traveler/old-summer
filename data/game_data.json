@@ -1,0 +1,182 @@
+{
+  "time": {
+    "start_day": 1,
+    "month": 8,
+    "start_hour": 9,
+    "start_minute": 30,
+    "game_minutes_per_real_second": 0.85,
+    "market_cycle_days": 3
+  },
+  "map": {
+    "road_x_threshold": 0.67,
+    "bounce_x": 0.61,
+    "hotspots": [
+      {
+        "id": "hall",
+        "label": "老屋堂屋",
+        "radar_hint": "奶奶在门边筐里扎红鞭炮",
+        "uv": [0.37, 0.44],
+        "radius": 0.12,
+        "locked": false
+      },
+      {
+        "id": "kitchen",
+        "label": "柴火厨房",
+        "radar_hint": "灶火正温着，天窗下午会有斜光",
+        "uv": [0.27, 0.36],
+        "radius": 0.11,
+        "locked": false
+      },
+      {
+        "id": "yard",
+        "label": "门前沃场",
+        "radar_hint": "晒谷席暖烘烘的，石井在屋右角",
+        "uv": [0.43, 0.59],
+        "radius": 0.12,
+        "locked": false
+      },
+      {
+        "id": "hekou_town",
+        "label": "合口镇赶场",
+        "radar_hint": "乡道对面飘着汤圆糊香与渡船铃声",
+        "uv": [0.83, 0.48],
+        "radius": 0.14,
+        "locked": true
+      }
+    ]
+  },
+  "scenes": {
+    "hall": {
+      "title": "老屋 · 正方形堂屋",
+      "hint": "昏暗凉爽的老屋堂屋，门框外切出沃场的夏日光",
+      "albedo": "res://assets/2d/scenes/hall_albedo.png",
+      "normal": "res://assets/2d/scenes/hall_normal.png",
+      "walk_rect": { "x_min": 210, "x_max": 1070, "y_min": 515, "y_max": 685 },
+      "scale_top": 0.82,
+      "scale_bottom": 1.18,
+      "spawn": [565, 610],
+      "indoor": true,
+      "ambient_dim": 0.56,
+      "door_light": { "pos": [635, 595], "color": "#ffcf88", "energy": 0.62, "radius": 420 },
+      "portals": [
+        { "id": "to_kitchen", "label": "去柴火厨房", "rect": [105, 480, 235, 650], "target": "kitchen", "spawn": [950, 625] },
+        { "id": "to_yard", "label": "跨门槛到沃场", "rect": [540, 485, 735, 560], "target": "yard", "spawn": [585, 555] }
+      ],
+      "interactables": [
+        {
+          "id": "grandma_firecracker",
+          "label": "奶奶与红鞭炮筐",
+          "pos": [470, 585],
+          "radius": 140,
+          "action": "firecracker"
+        },
+        {
+          "id": "hall_table",
+          "label": "老木方桌",
+          "pos": [1045, 595],
+          "radius": 130,
+          "action": "dialogue",
+          "lines": [
+            "方桌边缘被几十年抹得发亮，桌角压着一张合口镇旧供销社日历纸。",
+            "中午光线斜进来的时候，桌面正好落在明暗交界线上。"
+          ]
+        }
+      ]
+    },
+    "kitchen": {
+      "title": "老屋 · 柴火厨房",
+      "hint": "头顶天窗会随时间倾斜移动；15:00-16:30 碗柜顶有铁盒反光",
+      "albedo": "res://assets/2d/scenes/kitchen_albedo.png",
+      "normal": "res://assets/2d/scenes/kitchen_normal.png",
+      "walk_rect": { "x_min": 215, "x_max": 1030, "y_min": 515, "y_max": 685 },
+      "scale_top": 0.84,
+      "scale_bottom": 1.18,
+      "spawn": [520, 615],
+      "indoor": true,
+      "ambient_dim": 0.52,
+      "skylight": { "origin": [745, 78], "floor_y": 605 },
+      "stove_light": { "pos": [1085, 565], "color": "#ff873b", "energy": 1.45, "radius": 460 },
+      "portals": [
+        { "id": "to_hall", "label": "回老屋堂屋", "rect": [1045, 520, 1225, 685], "target": "hall", "spawn": [275, 590] },
+        { "id": "to_yard_back", "label": "出后门到院外", "rect": [310, 440, 465, 535], "target": "yard", "spawn": [470, 560] }
+      ],
+      "interactables": [
+        {
+          "id": "cupboard_tin_box",
+          "label": "老木碗柜顶（锈铁盒）",
+          "pos": [210, 550],
+          "glint_pos": [200, 295],
+          "radius": 145,
+          "action": "kitchen_relic"
+        },
+        {
+          "id": "brick_stove",
+          "label": "红砖柴火大灶",
+          "pos": [915, 575],
+          "radius": 150,
+          "action": "dialogue",
+          "lines": [
+            "红蓝砖砌的柴火灶肚子里还温着余火，大铁锅盖底下大概又焖着奶奶的神秘菜色。",
+            "灶膛边的红光把粗糙砖缝照得一棱一棱的。"
+          ]
+        }
+      ]
+    },
+    "yard": {
+      "title": "门外 · 晒谷沃场",
+      "hint": "三开间青瓦老屋门前的沃场；进正门回堂屋，也可摊开手账去别处",
+      "albedo": "res://assets/2d/scenes/yard_albedo.png",
+      "normal": "res://assets/2d/scenes/yard_normal.png",
+      "walk_rect": { "x_min": 140, "x_max": 1140, "y_min": 505, "y_max": 688 },
+      "scale_top": 0.68,
+      "scale_bottom": 1.12,
+      "spawn": [585, 565],
+      "indoor": false,
+      "ambient_dim": 1.0,
+      "portals": [
+        { "id": "enter_hall", "label": "进正门回堂屋", "rect": [525, 445, 645, 520], "target": "hall", "spawn": [585, 575] }
+      ],
+      "interactables": [
+        {
+          "id": "grain_mat",
+          "label": "晒谷竹席",
+          "pos": [295, 600],
+          "radius": 145,
+          "action": "dialogue",
+          "lines": [
+            "刚晒透的早稻谷散发着干热的稻草香，午后要是起雷阵雨得赶紧抢收起来。"
+          ]
+        },
+        {
+          "id": "stone_well",
+          "label": "屋右石水井",
+          "pos": [1055, 575],
+          "radius": 140,
+          "action": "dialogue",
+          "lines": [
+            "井水冰凉，打一桶起来浸青柚子最解暑。"
+          ]
+        }
+      ]
+    }
+  },
+  "firecracker_banter": [
+    "奶奶：手劲再匀点咯！编散了响都不连串，人家拿去放还以为我老太婆偷工减料。",
+    "奶奶：这回结得倒齐整……拿好这一块五，下回赶场自个儿去买大汤圆，莫让你爷爷晓得我又给你塞钱。",
+    "奶奶：以前鞭炮厂旺的时候，整条乡道晚上都听得见搓引线的沙沙声哩。"
+  ],
+  "relics": [
+    { "id": "bedroom_photo", "room": "左边卧室", "name": "泛黄黑白老照片", "hint": "凉席床下旧纸箱缝里，需要放大镜+擦灰", "found": false },
+    { "id": "pesticide_gloves", "room": "农药房", "name": "鞭炮厂工牌与补丁厚手套", "hint": "暗墙高处铁钉，手电筒扫墙反光", "found": false },
+    { "id": "kitchen_tickets", "room": "柴火厨房", "name": "2000–2005 广州—常德火车票根", "hint": "下午 15:00–16:30 天窗斜光照亮老木碗柜顶锈铁盒", "found": false },
+    { "id": "bath_hairpin", "room": "澡房兼鸡窝", "name": "旧红发卡与褪色糖纸", "hint": "合口镇换 1 号大电池强光手电照木门梁暗缝", "found": false },
+    { "id": "tool_whistle", "room": "右边农具房", "name": "爷爷削的光滑小竹哨", "hint": "爷爷好感达标后麻绳堆蓝布下可见新鲜竹屑", "found": false }
+  ],
+  "dark_cuisine": [
+    { "id": "porridge_burn", "name": "半寸焦锅巴配白水生丝瓜", "desc": "锅巴香得能崩掉大牙，丝瓜脆得像刚从藤上掐下来直接扔锅里翻了三秒。", "unlocked": true },
+    { "id": "charcoal_crucian", "name": "双面炭烤黑鲫鱼", "desc": "外皮黑得像碳棒，翻开里面居然还算嫩——只要闭眼挑白肉吃。", "unlocked": false },
+    { "id": "salty_cowpea", "name": "咸到发苦·老豇豆焖烂茄子", "desc": "盐罐子像是手滑倒了半斤，吃一口得猛灌两碗井水。", "unlocked": false },
+    { "id": "spicy_loach_snail", "name": "带沙嘎吱呛辣一锅闷", "desc": "田螺没吐干净沙，但辣椒放得绝不含糊。", "unlocked": false },
+    { "id": "grandpa_sweet_potato", "name": "隐藏救命粮·灶膛余温烤红薯", "desc": "爷爷一声不吭用袖口擦了擦灰，从背后递过来半个甜得流蜜的烤红薯。", "unlocked": true }
+  ]
+}

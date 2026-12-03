@@ -1,0 +1,39 @@
+{
+  "frame_width": 256,
+  "frame_height": 256,
+  "cols": 8,
+  "rows": 6,
+  "foot_anchor_y_px": 231,
+  "animations": {
+    "idle_front": {
+      "row": 0,
+      "frames": 8,
+      "fps": 8
+    },
+    "idle_side": {
+      "row": 1,
+      "frames": 8,
+      "fps": 8
+    },
+    "idle_back": {
+      "row": 2,
+      "frames": 8,
+      "fps": 8
+    },
+    "walk_front": {
+      "row": 3,
+      "frames": 8,
+      "fps": 11
+    },
+    "walk_side": {
+      "row": 4,
+      "frames": 8,
+      "fps": 11
+    },
+    "walk_back": {
+      "row": 5,
+      "frames": 8,
+      "fps": 11
+    }
+  }
+}

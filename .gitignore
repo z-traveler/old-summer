@@ -1,0 +1,7 @@
+.godot/
+*.import
+assets/models/for_mixamo/
+renshe/
+启动试玩.bat
+*.log
+Thumbs.db

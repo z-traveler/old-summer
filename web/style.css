@@ -1,0 +1,219 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1a1511;
+  font-family: "Microsoft YaHei", "PingFang SC", "Songti SC", serif;
+  touch-action: none;
+}
+
+#game-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Art Bible 规范：6%~8% 柔光暖宣纸微纸纹，禁止重纯黑暗角（仅极轻微深青黛压边） */
+#paper-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, rgba(255, 248, 232, 0.0) 68%, rgba(20, 28, 40, 0.14) 100%),
+    repeating-linear-gradient(0deg, rgba(244, 237, 224, 0.04) 0px, rgba(90, 68, 53, 0.025) 2px, transparent 5px);
+  mix-blend-mode: soft-light;
+}
+
+/* 进出室内柔和黑幕转场（类似动森） */
+#scene-fade {
+  position: absolute;
+  inset: 0;
+  background: #100c09;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease-in-out;
+  z-index: 20;
+}
+
+#scene-fade.active {
+  opacity: 1;
+}
+
+#joy-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ink-panel {
+  background: rgba(28, 22, 17, 0.84);
+  border: 2px solid rgba(196, 178, 145, 0.55);
+  border-radius: 10px;
+  color: #f4ecd9;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+#room-card {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 10px 16px;
+  max-width: 340px;
+  pointer-events: none;
+}
+
+#room-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #f7eed8;
+}
+
+#room-hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #cbbda3;
+  line-height: 1.4;
+}
+
+#top-right {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+#calendar-card {
+  background: rgba(244, 235, 214, 0.94);
+  border-radius: 7px;
+  overflow: hidden;
+  border: 2px solid #2b2119;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.35);
+  min-width: 210px;
+}
+
+.cal-top-bar {
+  background: #a82b22;
+  color: #fdf4e4;
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 3px 12px;
+  text-align: center;
+}
+
+.cal-body {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 6px 14px 8px;
+}
+
+#cal-date {
+  font-size: 20px;
+  font-weight: 700;
+  color: #9f261e;
+}
+
+#cal-clock {
+  font-size: 16px;
+  font-weight: 600;
+  color: #2c2219;
+}
+
+#debug-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+  max-width: 440px;
+}
+
+#debug-bar button {
+  background: rgba(30, 24, 18, 0.82);
+  color: #efe5cf;
+  border: 1px solid rgba(206, 186, 150, 0.55);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+#debug-bar button:hover {
+  background: rgba(65, 50, 36, 0.92);
+}
+
+#debug-bar button.active {
+  background: #b54533;
+  color: #fff8eb;
+  border-color: #f3c89c;
+}
+
+#interact-btn {
+  position: absolute;
+  right: 26px;
+  bottom: 28px;
+  padding: 12px 22px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  background: rgba(244, 234, 210, 0.95);
+  color: #241a12;
+  border: 2.5px solid #2a2018;
+  border-radius: 28px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+#interact-btn:active {
+  transform: scale(0.96);
+}
+
+#dialogue-box {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: min(760px, calc(100% - 48px));
+  padding: 18px 24px 14px;
+  cursor: pointer;
+}
+
+#dialogue-text {
+  font-size: 17px;
+  line-height: 1.65;
+  color: #f7f0e1;
+}
+
+#dialogue-tip {
+  margin-top: 8px;
+  text-align: right;
+  font-size: 12px;
+  color: #c2b398;
+}
+
+.hidden {
+  display: none !important;
+}

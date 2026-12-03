@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>临澧的夏天 - 阶段一网页白模</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game-canvas"></canvas>
+    <div id="paper-vignette"></div>
+    <div id="scene-fade"></div>
+    <canvas id="joy-canvas"></canvas>
+
+    <!-- 左上角：所在区域提示 -->
+    <div id="room-card" class="ink-panel">
+      <div id="room-title">门外 · 沃场</div>
+      <div id="room-hint">走到老屋门口可进入室内（WASD / 点地走动 / 左半屏拖动摇杆）</div>
+    </div>
+
+    <!-- 右上角：老式撕页挂历 + 白模昼夜调试条 -->
+    <div id="top-right">
+      <div id="calendar-card">
+        <div class="cal-top-bar">2005 · 湖南常德临澧</div>
+        <div class="cal-body">
+          <span id="cal-date">8月1日</span>
+          <span id="cal-clock">清晨 07:30</span>
+        </div>
+      </div>
+      <div id="debug-bar">
+        <button data-act="pause" id="btn-pause">暂停</button>
+        <button data-act="scale" data-val="1" class="active">1x</button>
+        <button data-act="scale" data-val="20">20x</button>
+        <button data-act="jump" data-val="7">早</button>
+        <button data-act="jump" data-val="12">午</button>
+        <button data-act="jump" data-val="18">傍</button>
+        <button data-act="jump" data-val="20">夜</button>
+        <button data-act="goto" data-val="kitchen">厨房</button>
+        <button data-act="goto" data-val="yard">沃场</button>
+        <button data-act="chars" onclick="window.location.href='characters.html'">3D角色台</button>
+      </div>
+    </div>
+
+    <!-- 右下角：靠近交互物时浮现 -->
+    <button id="interact-btn" class="hidden">查看</button>
+
+    <!-- 底部：简洁对话框 -->
+    <div id="dialogue-box" class="ink-panel hidden">
+      <div id="dialogue-text"></div>
+      <div id="dialogue-tip">轻点或按空格继续</div>
+    </div>
+  </div>
+
+  <script src="lib/three.min.js"></script>
+  <script src="lib/GLTFLoader.js"></script>
+  <script src="matte_textures.js"></script>
+  <script src="lowpoly_props.js"></script>
+  <script src="brush_textures.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

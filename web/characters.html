@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>临澧的夏天 - 3D 低模角色 360° 检视台</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #262e3a; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: #f4ece0; }
+    #c { display: block; width: 100%; height: 100%; cursor: grab; }
+    #c:active { cursor: grabbing; }
+    .panel {
+      position: absolute; background: rgba(24, 22, 20, 0.84);
+      border: 1.5px solid rgba(212, 194, 162, 0.45); border-radius: 10px;
+      padding: 12px 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.32);
+    }
+    #info { top: 16px; left: 16px; max-width: 390px; }
+    #info h1 { font-size: 17px; color: #f6eedb; margin-bottom: 5px; }
+    #info p { font-size: 12px; color: #cbbda6; line-height: 1.5; }
+    #controls { top: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    button, a.btn {
+      background: rgba(36, 31, 26, 0.9); color: #efe5d2; text-decoration: none;
+      border: 1px solid rgba(212, 194, 162, 0.45); border-radius: 6px;
+      padding: 5px 11px; font-size: 12px; cursor: pointer;
+    }
+    button:hover, a.btn:hover { background: rgba(70, 56, 44, 0.95); }
+    button.active { background: #b84434; color: #fff8eb; border-color: #f4c89b; }
+    #stats { bottom: 16px; left: 16px; font-size: 12px; color: #d6c8b0; display: flex; gap: 18px; }
+    #stats b { color: #f7eedb; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div id="info" class="panel">
+    <h1>3D 低模角色检视台（Blender 4.3.2 导出）</h1>
+    <p>左键拖拽 360° 旋转 · 滚轮缩放 · 严格按 Art Bible 无线哑光与实机身高建模（1 单位 = 1 米）</p>
+  </div>
+
+  <div id="controls" class="panel">
+    <div class="row" id="focus-row">
+      <button data-focus="all" class="active">全员对比</button>
+      <button data-focus="girl">主角女孩 (1.32m)</button>
+      <button data-focus="grandma">奶奶 (1.50m)</button>
+      <button data-focus="grandpa">爷爷 (1.74m)</button>
+    </div>
+    <div class="row" id="light-row">
+      <button data-light="morning">清晨</button>
+      <button data-light="noon" class="active">正午 (冷蓝暗部)</button>
+      <button data-light="dusk">黄昏 (紫罗兰暗部)</button>
+      <button data-light="night">夜晚 (黛蓝+暖灯)</button>
+    </div>
+    <div class="row" id="anim-row">
+      <button data-anim="Idle">待机 Idle</button>
+      <button data-anim="Walking" class="active">行走 Walking</button>
+      <button data-anim="Running">小跑 Running</button>
+      <button data-anim="Sitting">坐下 Sitting</button>
+    </div>
+    <div class="row">
+      <button id="btn-angle">转到背面</button>
+      <a class="btn" href="index.html">回老屋实机预览 →</a>
+    </div>
+  </div>
+
+  <div id="stats" class="panel">
+    <span>主角女孩：<b>1.32m / 8418面 / 4段骨骼动画</b></span>
+    <span>奶奶：<b>1.50m / 3036面</b></span>
+    <span>爷爷：<b>1.74m / 1828面</b></span>
+  </div>
+
+  <script src="lib/three.min.js"></script>
+  <script src="lib/GLTFLoader.js"></script>
+  <script>
+    const canvas = document.getElementById('c');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 60);
+
+    function resize() {
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Art Bible 四时段冷暖互补光影
+    const LIGHT_PRESETS = {
+      morning: { bg: 0x9fc2c8, sun: 0xfff6e5, sunE: 1.55, sunPos: [5, 5, 4], hemiSky: 0x7da6c4, hemiGnd: 0x5c6870, hemiE: 0.78, lamp: 0 },
+      noon:    { bg: 0x8ea9b8, sun: 0xfffbf0, sunE: 1.95, sunPos: [2.5, 8, 4.5], hemiSky: 0x6b94b8, hemiGnd: 0x424b54, hemiE: 0.76, lamp: 0 },
+      dusk:    { bg: 0x8d6e7b, sun: 0xff9e57, sunE: 1.75, sunPos: [-6, 3.2, 4], hemiSky: 0x5d5a87, hemiGnd: 0x4b4166, hemiE: 0.72, lamp: 0.4 },
+      night:   { bg: 0x1d2c44, sun: 0x7b9bc2, sunE: 0.55, sunPos: [3, 6, -3], hemiSky: 0x253754, hemiGnd: 0x1a263b, hemiE: 0.55, lamp: 2.0 }
+    };
+
+    const hemi = new THREE.HemisphereLight(0x6b94b8, 0x424b54, 0.76);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xfffbf0, 1.95);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -4; sun.shadow.camera.right = 4;
+    sun.shadow.camera.top = 4; sun.shadow.camera.bottom = -4;
+    sun.shadow.bias = -0.0005;
+    scene.add(sun);
+
+    const warmLamp = new THREE.PointLight(0xffc56b, 0, 10, 1.4);
+    warmLamp.position.set(0, 2.5, 1.8);
+    scene.add(warmLamp);
+
+    function applyLight(key) {
+      const p = LIGHT_PRESETS[key];
+      scene.background = new THREE.Color(p.bg);
+      sun.color.setHex(p.sun);
+      sun.intensity = p.sunE;
+      sun.position.set(...p.sunPos);
+      hemi.color.setHex(p.hemiSky);
+      hemi.groundColor.setHex(p.hemiGnd);
+      hemi.intensity = p.hemiE;
+      warmLamp.intensity = p.lamp;
+    }
+    applyLight('noon');
+
+    // 哑光台面与身高参考标尺背板
+    const floor = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.2, 3.3, 0.14, 48),
+      new THREE.MeshStandardMaterial({ color: 0xc2b298, roughness: 0.94, metalness: 0 })
+    );
+    floor.position.y = -0.07;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // 身高标尺线（1.00m / 1.32m / 1.50m / 1.74m）
+    const rulerMat = new THREE.LineBasicMaterial({ color: 0xefe6d5, transparent: true, opacity: 0.35 });
+    for (const h of [0.5, 1.0, 1.32, 1.50, 1.74]) {
+      const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-2.1, h, -0.75), new THREE.Vector3(2.1, h, -0.75)]);
+      scene.add(new THREE.Line(g, rulerMat));
+    }
+
+    // 加载 3 个 .glb 人物
+    const loader = new THREE.GLTFLoader();
+    const chars = {};
+    const specs = [
+      { key: 'girl',    url: '../assets/models/characters/girl.glb',    x: -1.05, lookY: 0.68, dist: 2.35 },
+      { key: 'grandma', url: '../assets/models/characters/grandma.glb', x:  0.00, lookY: 0.78, dist: 2.55 },
+      { key: 'grandpa', url: '../assets/models/characters/grandpa.glb', x:  1.10, lookY: 0.90, dist: 2.85 }
+    ];
+
+    function collectJoints(root) {
+      const j = {};
+      root.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+          if (obj.isSkinnedMesh) obj.frustumCulled = false;
+        }
+        if (['BodyPivot', 'Head', 'Arm_L', 'Arm_R', 'Leg_L', 'Leg_R', 'PalmFan'].includes(obj.name)) {
+          j[obj.name] = { node: obj, basePos: obj.position.clone(), baseRot: obj.rotation.clone() };
+        }
+      });
+      return j;
+    }
+
+    let currentAnim = 'Walking';
+    function switchCharAnim(ch, name, fade = 0.22) {
+      if (!ch || !ch.mixer || !ch.actions) return;
+      const next = ch.actions[name] || ch.actions.Idle || Object.values(ch.actions)[0];
+      if (!next || ch.activeAction === next) return;
+      next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+      if (ch.activeAction) {
+        ch.activeAction.crossFadeTo(next, fade, false);
+      }
+      ch.activeAction = next;
+    }
+
+    specs.forEach((sp) => {
+      loader.load(sp.url, (gltf) => {
+        const m = gltf.scene;
+        m.position.set(sp.x, 0, 0);
+        scene.add(m);
+        let mixer = null, actions = null;
+        if (gltf.animations && gltf.animations.length > 0) {
+          mixer = new THREE.AnimationMixer(m);
+          actions = {};
+          for (const clip of gltf.animations) {
+            actions[clip.name] = mixer.clipAction(clip);
+          }
+        }
+        chars[sp.key] = { root: m, joints: collectJoints(m), spec: sp, mixer, actions, activeAction: null };
+        if (mixer) switchCharAnim(chars[sp.key], currentAnim, 0.01);
+      });
+    });
+
+    // 交互轨道控制
+    let yaw = 0.25, pitch = 0.16, dist = 4.2, targetX = 0.0, targetY = 0.85;
+    let desiredDist = 4.2, desiredX = 0.0, desiredY = 0.85;
+    let dragging = false, lastX = 0, lastY = 0;
+
+    canvas.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      yaw -= (e.clientX - lastX) * 0.008;
+      pitch = Math.max(-0.15, Math.min(0.85, pitch + (e.clientY - lastY) * 0.006));
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    canvas.addEventListener('wheel', (e) => {
+      desiredDist = Math.max(1.5, Math.min(7.0, desiredDist + e.deltaY * 0.002));
+    });
+
+    document.getElementById('focus-row').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      document.querySelectorAll('#focus-row button').forEach(x => x.classList.toggle('active', x === b));
+      const f = b.dataset.focus;
+      if (f === 'all') { desiredX = 0; desiredY = 0.85; desiredDist = 4.2; }
+      else {
+        const sp = specs.find(s => s.key === f);
+        if (sp) { desiredX = sp.x; desiredY = sp.lookY; desiredDist = sp.dist; }
+      }
+    });
+
+    document.getElementById('light-row').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      document.querySelectorAll('#light-row button').forEach(x => x.classList.toggle('active', x === b));
+      applyLight(b.dataset.light);
+    });
+
+    document.getElementById('anim-row').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      document.querySelectorAll('#anim-row button').forEach(x => x.classList.toggle('active', x === b));
+      currentAnim = b.dataset.anim;
+      for (const key of Object.keys(chars)) {
+        switchCharAnim(chars[key], currentAnim, 0.22);
+      }
+    });
+
+    document.getElementById('btn-angle').addEventListener('click', (e) => {
+      yaw = (Math.abs(yaw) < 1.5) ? Math.PI + 0.2 : 0.25;
+      e.target.textContent = (Math.abs(yaw) < 1.5) ? '转到背面' : '转回正面';
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      targetX += (desiredX - targetX) * Math.min(1, dt * 6);
+      targetY += (desiredY - targetY) * Math.min(1, dt * 6);
+      dist += (desiredDist - dist) * Math.min(1, dt * 6);
+
+      camera.position.set(
+        targetX + Math.sin(yaw) * Math.cos(pitch) * dist,
+        targetY + Math.sin(pitch) * dist,
+        Math.cos(yaw) * Math.cos(pitch) * dist
+      );
+      camera.lookAt(targetX, targetY, 0);
+
+      const procWalk = (currentAnim === 'Walking' || currentAnim === 'Running');
+      for (const key of Object.keys(chars)) {
+        const ch = chars[key];
+        if (ch.mixer) {
+          ch.mixer.update(dt);
+          continue;
+        }
+        const j = ch.joints;
+        if (procWalk) {
+          const spd = currentAnim === 'Running' ? 8.0 : 5.2;
+          const w = t * spd + (key === 'grandma' ? 1.2 : key === 'grandpa' ? 2.4 : 0);
+          const swing = Math.sin(w) * 0.45;
+          if (j.Leg_L) j.Leg_L.node.rotation.x = j.Leg_L.baseRot.x + swing;
+          if (j.Leg_R) j.Leg_R.node.rotation.x = j.Leg_R.baseRot.x - swing;
+          if (j.Arm_L) j.Arm_L.node.rotation.x = j.Arm_L.baseRot.x - swing * 0.85;
+          if (j.Arm_R) j.Arm_R.node.rotation.x = j.Arm_R.baseRot.x + swing * 0.85;
+          if (j.BodyPivot) {
+            j.BodyPivot.node.position.y = j.BodyPivot.basePos.y + Math.abs(Math.sin(w)) * 0.025;
+            j.BodyPivot.node.rotation.z = Math.sin(w) * 0.025;
+          }
+          if (j.Head) j.Head.node.rotation.y = Math.sin(w * 0.5) * 0.06;
+        } else {
+          const b = Math.sin(t * 2.2);
+          if (j.Leg_L) j.Leg_L.node.rotation.x = j.Leg_L.baseRot.x;
+          if (j.Leg_R) j.Leg_R.node.rotation.x = j.Leg_R.baseRot.x;
+          if (j.Arm_L) j.Arm_L.node.rotation.x = j.Arm_L.baseRot.x + b * 0.04;
+          if (j.Arm_R) j.Arm_R.node.rotation.x = j.Arm_R.baseRot.x - b * 0.04;
+          if (j.BodyPivot) {
+            j.BodyPivot.node.position.y = j.BodyPivot.basePos.y + b * 0.012;
+            j.BodyPivot.node.rotation.z = 0;
+          }
+          if (j.PalmFan) j.PalmFan.node.rotation.z = j.PalmFan.baseRot.z + Math.sin(t * 3.0) * 0.22;
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>

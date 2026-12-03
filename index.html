@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>旧暑 / 旧禾场 · 2005 临澧老屋</title>
+  <link rel="stylesheet" href="./play/style.css" />
+</head>
+<body>
+  <div id="viewport-wrap">
+    <div id="stage">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <!-- 顶部极简 HUD -->
+      <div id="hud-top-left" class="paper-pill">
+        <span id="time-label">8月1日 · 上午 09:30</span>
+        <span id="market-stamp" class="market-stamp">集</span>
+        <span id="scene-title" class="scene-sub">· 临澧老屋 · 沃场与水田</span>
+      </div>
+
+      <div id="hud-top-right">
+        <div class="top-row">
+          <div class="paper-pill" id="money-label">皱巴零钱：¥ 2.0</div>
+          <button id="btn-dbg-toggle" class="ui-btn">调时/光影测试 ▾</button>
+          <button id="btn-map-toggle" class="ui-btn">手账大地图 (M)</button>
+        </div>
+        <div id="debug-bar" class="debug-bar hidden">
+          <button class="ui-btn" data-h="8" data-m="0" data-w="sunny">早08:00</button>
+          <button class="ui-btn" data-h="12" data-m="15" data-w="sunny">午12:15</button>
+          <button class="ui-btn" data-h="15" data-m="30" data-w="sunny">天窗15:30</button>
+          <button class="ui-btn" data-h="18" data-m="20" data-w="sunny">黄昏18:20</button>
+          <button class="ui-btn" data-h="21" data-m="0" data-w="power_outage">停电夜</button>
+          <button class="ui-btn" data-h="16" data-m="15" data-w="rainstorm">雷雨</button>
+        </div>
+      </div>
+
+      <!-- 中央底部近距交互按钮 & 轻提示 -->
+      <button id="interact-prompt" class="paper-chip interact-prompt hidden"></button>
+      <div id="center-toast" class="dark-toast hidden"></div>
+
+      <!-- 右下 3 枚实体化核心按钮 -->
+      <div id="hud-bottom-right" class="paper-pill">
+        <div class="fl-wrap">
+          <button id="btn-flashlight" class="ui-btn">手电筒：关</button>
+          <div class="bat-track"><div id="bat-fill" class="bat-fill"></div></div>
+        </div>
+        <button id="btn-bag" class="ui-btn">帆布小挎包</button>
+        <button id="btn-notebook" class="ui-btn">《暑假手账》</button>
+      </div>
+
+      <!-- 泛黄纸条对话栏 -->
+      <div id="dialogue-strip" class="paper-card dialogue-strip hidden">
+        <img id="dlg-portrait" class="dlg-portrait" alt="立绘" />
+        <div class="dlg-body">
+          <div id="dlg-speaker" class="dlg-speaker"></div>
+          <div id="dlg-text" class="dlg-text"></div>
+          <div class="dlg-tip">点击纸条或按空格继续 →</div>
+        </div>
+      </div>
+
+      <!-- 帆布小挎包双排抽屉 -->
+      <div id="bag-drawer" class="paper-card bag-drawer hidden">
+        <div class="modal-head">
+          <span>帆布小挎包（随身工具与八月收获）</span>
+          <button id="btn-bag-close" class="ui-btn">收起</button>
+        </div>
+        <div id="bag-grid" class="bag-grid"></div>
+        <div id="bag-desc" class="bag-desc">点一个小物件细看。</div>
+      </div>
+
+      <!-- 方案 6 手账放大镜快速传回地图弹窗 -->
+      <div id="map-modal" class="modal-overlay hidden">
+        <div class="paper-card map-card">
+          <div class="modal-head">
+            <span class="modal-title">《暑假手账》村落草图 · 放大镜寻迹</span>
+            <span id="map-radar-label" class="scene-sub">拖动放大镜扫视村落，点击地标可快速跑图</span>
+            <button id="btn-map-close" class="ui-btn">合上地图 ✕</button>
+          </div>
+          <canvas id="map-lens-canvas" width="960" height="536" class="map-lens-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- 《暑假手账》5 纸签翻页本 -->
+      <div id="notebook-overlay" class="modal-overlay hidden">
+        <div class="paper-card notebook-card">
+          <div class="modal-head">
+            <span class="modal-title">《暑假手账》· 临澧老屋八月</span>
+            <button id="btn-nb-close" class="ui-btn">合上手账 ✕</button>
+          </div>
+          <div id="nb-tabs" class="nb-tabs">
+            <button class="ui-btn active" data-tab="0">① 日记碎碎念</button>
+            <button class="ui-btn" data-tab="1">② 风物收集</button>
+            <button class="ui-btn" data-tab="2">③ 奶奶饭桌求生录</button>
+            <button class="ui-btn" data-tab="3">④ 老屋五件旧物</button>
+            <button class="ui-btn" data-tab="4">⑤ 操控说明</button>
+          </div>
+          <div id="nb-body" class="nb-body"></div>
+        </div>
+      </div>
+
+      <!-- 堂屋竹匾台：扎鞭炮 3 步特写 -->
+      <div id="fc-modal" class="paper-card closeup-card hidden">
+        <div class="closeup-title">堂屋竹匾台 · 帮奶奶扎红鞭炮</div>
+        <div id="fc-status" class="closeup-desc"></div>
+        <div class="prog-track"><div id="fc-fill" class="prog-fill"></div></div>
+        <div class="closeup-actions">
+          <button id="btn-fc-step" class="ui-btn primary-btn"></button>
+          <button id="btn-fc-cancel" class="ui-btn">先停手</button>
+        </div>
+      </div>
+
+      <!-- 厨房碗柜顶：锈铁盒擦灰特写 -->
+      <div id="dust-modal" class="paper-card closeup-card hidden">
+        <div class="closeup-title">老木碗柜顶 · 锈铁盒擦灰</div>
+        <div id="dust-hint" class="closeup-desc">按住鼠标或手指在灰蒙蒙的铁盒盖上来回擦拭：</div>
+        <div id="dust-box" class="dust-box">
+          <div class="dust-reveal">
+            <b>【 2000–2005 广州 — 常德 硬卧票根 一叠 】</b><br />
+            奶奶嘴硬说留着引柴火，却一张张压得平平整整。
+          </div>
+          <div id="dust-cover" class="dust-cover"></div>
+        </div>
+        <div class="prog-track"><div id="dust-fill" class="prog-fill"></div></div>
+        <div class="closeup-actions">
+          <button id="btn-dust-close" class="ui-btn primary-btn">收进《暑假手账》并关闭</button>
+        </div>
+      </div>
+
+      <div id="loading-mask" class="loading-mask">正在走进 2005 年夏天的临澧老屋…</div>
+    </div>
+  </div>
+  <script src="./play/world_tiles.js"></script>
+  <script src="./play/world_maps.js"></script>
+  <script src="./play/stardew_engine.js"></script>
+</body>
+</html>
