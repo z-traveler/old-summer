@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>奶奶家老屋 3D 精细模型 · 复古圆润Q版</title>
+  <title>湘中乡野老家 3D 全景 · 复古圆润Q版</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #262e23; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; }
@@ -48,28 +48,29 @@
 
     .tour-bar {
       position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 20;
-      display: flex; gap: 8px; padding: 8px 12px; border-radius: 999px;
+      display: flex; gap: 6px; padding: 8px 12px; border-radius: 999px; flex-wrap: nowrap;
       background: rgba(24, 21, 17, 0.72);
       backdrop-filter: blur(10px);
       border: 1px solid rgba(255, 236, 200, 0.24);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      max-width: 96vw; overflow-x: auto;
     }
     .tour-btn {
-      padding: 5px 14px; font-size: 12px; border-radius: 999px;
-      border: 1px solid rgba(255, 235, 198, 0.25);
+      padding: 5px 12px; font-size: 12px; border-radius: 999px; white-space: nowrap;
+      border: 1px solid rgba(255, 235, 198, 0.24);
       background: rgba(255, 255, 255, 0.09); color: #f6efe2; cursor: pointer;
-      transition: background 0.15s;
+      transition: background 0.15s, border-color 0.15s;
     }
     .tour-btn:hover { background: rgba(255, 225, 175, 0.24); }
-    .tour-btn.active { background: rgba(214, 148, 72, 0.48); border-color: #f0b975; font-weight: 700; }
+    .tour-btn.active { background: rgba(214, 148, 72, 0.48); border-color: #f0b975; color: #fff6e2; font-weight: 700; }
   </style>
 </head>
 <body>
   <canvas id="gl-canvas"></canvas>
 
   <div class="glass-badge">
-    <div class="title">湘中老屋 · 奶奶家正屋与偏屋</div>
-    <div class="sub">左键旋转 360° · 滚轮缩放 · 右键平移 · 复古褐瓦圆润Q版</div>
+    <div class="title">湘中老屋全村落 · 复古褐瓦圆润Q版</div>
+    <div class="sub">左键旋转 360° · 滚轮缩放 · 右键平移 · 奶奶家、邻居家、鸡圈、菜地与水田</div>
   </div>
 
   <div class="time-panel">
@@ -88,6 +89,10 @@
   </div>
 
   <div class="tour-bar">
+    <button class="tour-btn active" data-view="overview">全景鸟瞰</button>
+    <button class="tour-btn" data-view="grandma">奶奶家近景</button>
+    <button class="tour-btn" data-view="garden">菜地鸡圈</button>
+    <button class="tour-btn" data-view="paddies">稻田土路</button>
     <button id="btn-tour" class="tour-btn">环绕展示</button>
     <button id="btn-reset" class="tour-btn">重置视角</button>
   </div>
@@ -113,10 +118,10 @@
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
       const scene = new THREE.Scene();
-      scene.background = srgb(0x9cb38a);
-      scene.fog = new THREE.FogExp2(srgb(0x9cb38a).getHex(), 0.0085);
+      scene.background = srgb(0x9ab287);
+      scene.fog = new THREE.FogExp2(srgb(0x9ab287).getHex(), 0.0052);
 
-      const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.2, 160);
+      const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.2, 220);
 
       // ---------- Geometry Helpers for Subtle Q-Style Roundness ----------
       function makeRoundedBoxGeo(w, h, d, radius) {
@@ -184,7 +189,6 @@
         return geo;
       }
 
-      // Chubby rounded capsule profile for scalloped Q-style clay tiles
       function makeCapsuleTileGeo(radius, bodyLen) {
         const pts = [];
         const halfB = bodyLen * 0.5;
@@ -197,7 +201,7 @@
           const ang = (i / arcSteps) * (Math.PI / 2);
           pts.push(new THREE.Vector2(Math.max(0, Math.cos(ang) * radius), halfB + Math.sin(ang) * radius));
         }
-        return new THREE.LatheGeometry(pts, 12);
+        return new THREE.LatheGeometry(pts, 10);
       }
 
       // ---------- Deterministic PRNG ----------
@@ -419,7 +423,7 @@
           c.fillStyle = rnd() > 0.5 ? 'rgba(165,146,112,0.12)' : 'rgba(98,108,64,0.10)';
           c.beginPath(); c.arc(rnd() * 512, rnd() * 512, 8 + rnd() * 28, 0, Math.PI * 2); c.fill();
         }
-        return toTex(cv, 3.0, 2.0);
+        return toTex(cv, 2.6, 1.8);
       }
 
       function makeSoilGrassTex() {
@@ -436,7 +440,44 @@
             : 'rgba(132, 148, 76, 0.20)';
           c.beginPath(); c.arc(rnd() * 512, rnd() * 512, 4 + rnd() * 18, 0, Math.PI * 2); c.fill();
         }
-        return toTex(cv, 6, 6);
+        return toTex(cv, 10, 10);
+      }
+
+      function makeDirtRoadTex() {
+        const cv = document.createElement('canvas');
+        cv.width = 512; cv.height = 256;
+        const c = cv.getContext('2d');
+        const rnd = mulberry32(1987);
+        c.fillStyle = '#c2a673';
+        c.fillRect(0, 0, 512, 256);
+
+        // Soft worn cart tracks along length
+        c.fillStyle = 'rgba(164, 134, 86, 0.35)';
+        c.fillRect(0, 56, 512, 34);
+        c.fillRect(0, 162, 512, 34);
+
+        for (let i = 0; i < 650; i++) {
+          const t = rnd();
+          c.fillStyle = t < 0.4 ? 'rgba(218, 192, 144, 0.22)'
+            : t < 0.78 ? 'rgba(148, 118, 72, 0.20)'
+            : 'rgba(116, 120, 68, 0.14)';
+          c.beginPath(); c.arc(rnd() * 512, rnd() * 256, 2 + rnd() * 10, 0, Math.PI * 2); c.fill();
+        }
+        return toTex(cv, 4, 1);
+      }
+
+      function makeGardenSoilTex() {
+        const cv = document.createElement('canvas');
+        cv.width = 256; cv.height = 256;
+        const c = cv.getContext('2d');
+        const rnd = mulberry32(2718);
+        c.fillStyle = '#5e4933';
+        c.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 400; i++) {
+          c.fillStyle = rnd() > 0.5 ? 'rgba(72, 54, 36, 0.35)' : 'rgba(114, 90, 62, 0.22)';
+          c.beginPath(); c.arc(rnd() * 256, rnd() * 256, 2 + rnd() * 7, 0, Math.PI * 2); c.fill();
+        }
+        return toTex(cv, 1, 2);
       }
 
       const plasterTex = makeRetroPlasterTex();
@@ -445,19 +486,52 @@
       const roofDeckTex = makeBrownRoofDeckTex();
       const flagstoneTex = makeCourtyardStoneTex();
       const soilGrassTex = makeSoilGrassTex();
+      const dirtRoadTex = makeDirtRoadTex();
+      const gardenSoilTex = makeGardenSoilTex();
 
       const plasterMat = new THREE.MeshStandardMaterial({ map: plasterTex, roughness: 0.93, metalness: 0.0 });
       const dadoMat = new THREE.MeshStandardMaterial({ map: dadoTex, roughness: 0.95, metalness: 0.02 });
       const oldWoodMat = new THREE.MeshStandardMaterial({ map: oldWoodTex, roughness: 0.87, metalness: 0.02 });
+      function makeNeighborYardTex() {
+        const cv = document.createElement('canvas');
+        cv.width = 512; cv.height = 512;
+        const c = cv.getContext('2d');
+        const rnd = mulberry32(6190);
+        c.fillStyle = '#b4a180';
+        c.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 650; i++) {
+          const t = rnd();
+          c.fillStyle = t < 0.38 ? 'rgba(198, 178, 144, 0.22)'
+            : t < 0.72 ? 'rgba(148, 128, 96, 0.18)'
+            : 'rgba(116, 122, 72, 0.12)';
+          c.beginPath(); c.arc(rnd() * 512, rnd() * 512, 5 + rnd() * 20, 0, Math.PI * 2); c.fill();
+        }
+        // Subtle worn stone slabs near front porch center
+        const tones = ['rgba(188,173,145,0.45)', 'rgba(174,158,131,0.45)', 'rgba(196,181,152,0.45)'];
+        for (let r = 0; r < 4; r++) {
+          for (let col = 0; col < 4; col++) {
+            c.fillStyle = tones[(r + col) % tones.length];
+            c.fillRect(140 + col * 58, 30 + r * 52, 52, 46);
+          }
+        }
+        return toTex(cv, 1.4, 1.2);
+      }
+
+      const neighborYardTex = makeNeighborYardTex();
       const darkTimberMat = new THREE.MeshStandardMaterial({ color: srgb(0x3e2d1f), roughness: 0.88 });
       const stoneTrimMat = new THREE.MeshStandardMaterial({ color: srgb(0x9e917b), roughness: 0.93 });
       const roughStoneMat = new THREE.MeshStandardMaterial({ color: srgb(0x857865), roughness: 0.95 });
+      const yardMat = new THREE.MeshStandardMaterial({ map: flagstoneTex, roughness: 0.94 });
+      const neighborYardMat = new THREE.MeshStandardMaterial({ map: neighborYardTex, roughness: 0.95 });
       const roofDeckMat = new THREE.MeshStandardMaterial({ map: roofDeckTex, roughness: 0.90, metalness: 0.02 });
       const ridgeClayMat = new THREE.MeshStandardMaterial({ color: srgb(0x5f4d3b), roughness: 0.88 });
       const darkVoidMat = new THREE.MeshStandardMaterial({ color: srgb(0x110d09), roughness: 0.98 });
       const potteryMat = new THREE.MeshStandardMaterial({ color: srgb(0x844e2d), roughness: 0.72 });
       const brickMat = new THREE.MeshStandardMaterial({ color: srgb(0x8e5336), roughness: 0.90 });
       const bambooMat = new THREE.MeshStandardMaterial({ color: srgb(0x947848), roughness: 0.82 });
+      const dirtRoadMat = new THREE.MeshStandardMaterial({ map: dirtRoadTex, roughness: 0.96 });
+      const coopEarthMat = new THREE.MeshStandardMaterial({ color: srgb(0x8a7150), roughness: 0.96 });
+      const gardenSoilMat = new THREE.MeshStandardMaterial({ map: gardenSoilTex, roughness: 0.96 });
 
       const glowMats = [];
       function makeWindowGlassMat(seed) {
@@ -473,36 +547,27 @@
         return m;
       }
 
-      // ---------- Ground & Rounded Flagstone Courtyard ----------
+      // ---------- Ground & Village Base ----------
       const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(76, 76),
+        new THREE.PlaneGeometry(110, 90),
         new THREE.MeshStandardMaterial({ map: soilGrassTex, roughness: 0.98 })
       );
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
       scene.add(ground);
 
-      const yardMat = new THREE.MeshStandardMaterial({ map: flagstoneTex, roughness: 0.94 });
-      const yard = new THREE.Mesh(makeRoundedBoxGeo(10.8, 0.05, 4.4, 0.35), yardMat);
-      yard.position.set(-0.2, 0.024, 2.7);
-      yard.receiveShadow = true;
-      scene.add(yard);
+      // ---------- T-Shaped Dirt Road (土路) ----------
+      const mainRoad = new THREE.Mesh(makeRoundedBoxGeo(46.0, 0.04, 2.35, 0.12), dirtRoadMat);
+      mainRoad.position.set(0, 0.015, 0.85);
+      mainRoad.receiveShadow = true;
+      scene.add(mainRoad);
 
-      const rndYard = mulberry32(101);
-      for (let i = 0; i < 19; i++) {
-        const sx = -5.3 + i * 0.56 + (rndYard() - 0.5) * 0.14;
-        const sz = 4.90 + (rndYard() - 0.5) * 0.26;
-        const slab = new THREE.Mesh(
-          makeRoundedBoxGeo(0.54 + rndYard() * 0.24, 0.052, 0.38 + rndYard() * 0.20, 0.045),
-          rndYard() > 0.45 ? stoneTrimMat : roughStoneMat
-        );
-        slab.position.set(sx, 0.022, sz);
-        slab.rotation.y = (rndYard() - 0.5) * 0.16;
-        slab.receiveShadow = true;
-        scene.add(slab);
-      }
+      const southRoad = new THREE.Mesh(makeRoundedBoxGeo(1.95, 0.04, 13.0, 0.12), dirtRoadMat);
+      southRoad.position.set(-3.80, 0.015, 8.20);
+      southRoad.receiveShadow = true;
+      scene.add(southRoad);
 
-      // ---------- Scalloped Capsule Brown Clay Barrel Tiles ----------
+      // ---------- Shared Tile Collector across ALL 3 Houses ----------
       const tileEntries = [];
       const brownTileHexes = [0x5f4d3b, 0x6c5843, 0x524233, 0x766149, 0x594938, 0x655941, 0x6b5641];
       const rndTile = mulberry32(6041);
@@ -549,7 +614,6 @@
               euler.set(0, (rndTile() - 0.5) * 0.015, zRot);
             }
             q.setFromEuler(euler);
-            // Capsule tile base profile length = 0.26m
             const scale = new THREE.Vector3(1.0, segLen / 0.26, 0.90);
             m.compose(pos, q, scale);
 
@@ -577,14 +641,13 @@
         return mesh;
       }
 
-      // Compact rounded dark-wood Hunan window with vertical bars (NO shutters)
       function addHunanBarWindow(parent, x, y, z, rotY, w, h, barCount) {
         const wg = new THREE.Group();
         wg.position.set(x, y, z);
         wg.rotation.y = rotY;
 
-        const frameT = 0.062;
-        const frameD = 0.12;
+        const frameT = 0.060;
+        const frameD = 0.11;
         const topBar = new THREE.Mesh(makeRoundedBoxGeo(w + frameT * 2, frameT, frameD, 0.018), darkTimberMat);
         topBar.position.y = h / 2 + frameT / 2;
         const botBar = new THREE.Mesh(makeRoundedBoxGeo(w + frameT * 2 + 0.04, frameT * 1.18, frameD + 0.03, 0.020), darkTimberMat);
@@ -600,10 +663,10 @@
         glass.position.z = -0.025;
         wg.add(glass);
 
-        const nBars = barCount || 5;
+        const nBars = barCount || 4;
         for (let i = 1; i <= nBars; i++) {
           const bx = -w / 2 + (i / (nBars + 1)) * w;
-          const bar = new THREE.Mesh(makeRoundedBoxGeo(0.030, h, 0.036, 0.008), darkTimberMat);
+          const bar = new THREE.Mesh(makeRoundedBoxGeo(0.028, h, 0.034, 0.008), darkTimberMat);
           bar.position.set(bx, 0, 0.018);
           bar.castShadow = true;
           wg.add(bar);
@@ -615,477 +678,343 @@
         parent.add(wg);
       }
 
-      // =========================================================================
-      // MAIN HOUSE (奶奶家正屋): Cozy Q-proportions, rounded stone/plaster walls
-      // =========================================================================
-      const houseGroup = new THREE.Group();
-      scene.add(houseGroup);
-
-      const mainY0 = 0.24;
-      const mainWallH = 2.38;
-      const dadoH = 0.80;
-      const plasterH = mainWallH - dadoH;
-      const mainZBack = -3.50;
-      const mainZFront = 0.30;
-      const mainDepth = mainZFront - mainZBack; // 3.80
-      const mainCenterX = -1.10;
-      const mainWidth = 7.40;
-      const ridgeY = mainY0 + mainWallH + 1.82; // 4.44
-      const ridgeZ = (mainZBack + mainZFront) / 2; // -1.60
-
-      function addStoneAndPlasterBlock(x, z, w, d) {
-        const dado = new THREE.Mesh(makeRoundedBoxGeo(w, dadoH, d, 0.07), dadoMat);
-        dado.position.set(x, mainY0 + dadoH / 2, z);
-        dado.castShadow = true; dado.receiveShadow = true;
-        houseGroup.add(dado);
-
-        const wall = new THREE.Mesh(makeRoundedBoxGeo(w, plasterH, d, 0.07), plasterMat);
-        wall.position.set(x, mainY0 + dadoH + plasterH / 2, z);
-        wall.castShadow = true; wall.receiveShadow = true;
-        houseGroup.add(wall);
-      }
-
-      // Left wing, right wing, and rear core behind center vestibule
-      addStoneAndPlasterBlock(-3.475, ridgeZ, 2.65, mainDepth);
-      addStoneAndPlasterBlock(1.275, ridgeZ, 2.65, mainDepth);
-      addStoneAndPlasterBlock(mainCenterX, -2.425, 2.10, 2.15);
-
-      // Deep recessed dark-wood center hall bay (凹进式木板堂屋中开间)
-      const recessBackZ = -0.58;
-      const recessW = 2.10;
-      for (const side of [-1, 1]) {
-        const cheek = new THREE.Mesh(makeRoundedBoxGeo(0.08, mainWallH, 0.90, 0.02), oldWoodMat);
-        cheek.position.set(mainCenterX + side * (recessW / 2 - 0.035), mainY0 + mainWallH / 2, (recessBackZ + mainZFront) / 2);
-        cheek.castShadow = true; cheek.receiveShadow = true;
-        houseGroup.add(cheek);
-      }
-      const soffit = new THREE.Mesh(makeRoundedBoxGeo(recessW, 0.09, 0.92, 0.025), darkTimberMat);
-      soffit.position.set(mainCenterX, mainY0 + mainWallH - 0.04, (recessBackZ + mainZFront) / 2);
-      soffit.receiveShadow = true;
-      houseGroup.add(soffit);
-
-      const doorW = 1.02, doorH = 1.80;
-      const flankW = (recessW - doorW) / 2;
-      for (const side of [-1, 1]) {
-        const panel = new THREE.Mesh(makeRoundedBoxGeo(flankW, mainWallH, 0.09, 0.02), oldWoodMat);
-        panel.position.set(mainCenterX + side * (doorW / 2 + flankW / 2), mainY0 + mainWallH / 2, recessBackZ);
-        panel.castShadow = true; panel.receiveShadow = true;
-        houseGroup.add(panel);
-      }
-      const transomH = mainWallH - doorH;
-      const transom = new THREE.Mesh(makeRoundedBoxGeo(doorW, transomH, 0.09, 0.02), oldWoodMat);
-      transom.position.set(mainCenterX, mainY0 + doorH + transomH / 2, recessBackZ);
-      transom.castShadow = true;
-      houseGroup.add(transom);
-
-      // Rounded heavy timber jambs & protruding lintel
-      for (const side of [-1, 1]) {
-        const jamb = new THREE.Mesh(makeRoundedBoxGeo(0.12, doorH + 0.08, 0.15, 0.035), darkTimberMat);
-        jamb.position.set(mainCenterX + side * (doorW / 2 + 0.045), mainY0 + (doorH + 0.08) / 2, recessBackZ + 0.03);
-        jamb.castShadow = true;
-        houseGroup.add(jamb);
-      }
-      const lintel = new THREE.Mesh(makeRoundedBoxGeo(doorW + 0.38, 0.16, 0.20, 0.04), darkTimberMat);
-      lintel.position.set(mainCenterX, mainY0 + doorH + 0.06, recessBackZ + 0.04);
-      lintel.castShadow = true;
-      houseGroup.add(lintel);
-
-      // Sealed dark interior vestibule cavity
-      const threshold = new THREE.Mesh(makeRoundedBoxGeo(doorW + 0.16, 0.07, 0.24, 0.02), roughStoneMat);
-      threshold.position.set(mainCenterX, mainY0 + 0.03, recessBackZ + 0.02);
-      houseGroup.add(threshold);
-
-      const innerFloor = new THREE.Mesh(new THREE.BoxGeometry(1.80, 0.08, 0.85), darkVoidMat);
-      innerFloor.position.set(mainCenterX, mainY0 + 0.01, recessBackZ - 0.38);
-      houseGroup.add(innerFloor);
-      const innerCeiling = new THREE.Mesh(new THREE.BoxGeometry(1.80, 0.12, 0.85), darkVoidMat);
-      innerCeiling.position.set(mainCenterX, mainY0 + doorH + 0.25, recessBackZ - 0.38);
-      houseGroup.add(innerCeiling);
-      const hallDepthWall = new THREE.Mesh(new THREE.BoxGeometry(1.80, doorH + 0.4, 0.10), darkVoidMat);
-      hallDepthWall.position.set(mainCenterX, mainY0 + doorH / 2 + 0.1, recessBackZ - 0.74);
-      houseGroup.add(hallDepthWall);
-      for (const side of [-1, 1]) {
-        const innerSide = new THREE.Mesh(new THREE.BoxGeometry(0.10, doorH + 0.4, 0.82), darkVoidMat);
-        innerSide.position.set(mainCenterX + side * 0.78, mainY0 + doorH / 2 + 0.1, recessBackZ - 0.36);
-        houseGroup.add(innerSide);
-      }
-      const hallGlowMat = makeWindowGlassMat(3.3);
-      const hallGlowPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.38), hallGlowMat);
-      hallGlowPlane.position.set(mainCenterX, mainY0 + 0.88, recessBackZ - 0.66);
-      houseGroup.add(hallGlowPlane);
-
-      const outerBayBeam = new THREE.Mesh(makeRoundedBoxGeo(recessW + 0.18, 0.14, 0.15, 0.035), darkTimberMat);
-      outerBayBeam.position.set(mainCenterX, mainY0 + mainWallH - 0.08, mainZFront - 0.04);
-      outerBayBeam.castShadow = true;
-      houseGroup.add(outerBayBeam);
-
-      // Compact deeply recessed vertical-bar windows (NO shutters)
-      addHunanBarWindow(houseGroup, -3.48, mainY0 + 1.32, mainZFront + 0.01, 0, 0.84, 0.60, 5);
-      addHunanBarWindow(houseGroup, 1.28, mainY0 + 1.32, mainZFront + 0.01, 0, 0.84, 0.60, 5);
-      addHunanBarWindow(houseGroup, -3.20, mainY0 + 1.35, mainZBack - 0.01, Math.PI, 0.78, 0.56, 4);
-      addHunanBarWindow(houseGroup, 0.90, mainY0 + 1.35, mainZBack - 0.01, Math.PI, 0.78, 0.56, 4);
-      addHunanBarWindow(houseGroup, -4.81, mainY0 + 1.35, ridgeZ, -Math.PI / 2, 0.68, 0.52, 4);
-
-      // Main House Gables
-      addGableTriangle(houseGroup, -4.64, mainY0 + mainWallH, ridgeZ, mainDepth, 1.82, 0.30, 'yz', plasterMat);
-      addGableTriangle(houseGroup, 2.44, mainY0 + mainWallH, ridgeZ, mainDepth, 1.82, 0.30, 'yz', plasterMat);
-
-      // Main House Sloped Roof Decks + Cozy Eaves Overhang
-      const mainHalfSpan = mainDepth / 2 + 0.65;
-      const mainPeakRise = 1.82 + 0.65 * (1.82 / (mainDepth / 2));
-      const mainSlopeAng = Math.atan2(1.82, mainDepth / 2);
-      const mainSlopeLen = Math.hypot(mainHalfSpan, mainPeakRise);
-      const mainRoofW = mainWidth + 0.62;
-
-      for (const dir of [1, -1]) {
-        const deck = new THREE.Mesh(
-          makeRoundedBoxGeo(mainRoofW, 0.10, mainSlopeLen, 0.03),
-          roofDeckMat
-        );
-        deck.position.set(
-          mainCenterX,
-          ridgeY - (mainSlopeLen / 2) * Math.sin(mainSlopeAng) - 0.02,
-          ridgeZ + dir * (mainSlopeLen / 2) * Math.cos(mainSlopeAng)
-        );
-        deck.rotation.x = dir * mainSlopeAng;
-        deck.castShadow = true;
-        deck.receiveShadow = true;
-        houseGroup.add(deck);
-
-        for (let rx = -4.65; rx <= 2.45; rx += 0.42) {
-          const rafter = new THREE.Mesh(makeRoundedBoxGeo(0.072, 0.080, 0.26, 0.02), darkTimberMat);
-          rafter.position.set(
-            rx,
-            ridgeY - (mainSlopeLen - 0.14) * Math.sin(mainSlopeAng) - 0.09,
-            ridgeZ + dir * (mainSlopeLen - 0.14) * Math.cos(mainSlopeAng)
-          );
-          rafter.rotation.x = dir * mainSlopeAng;
-          houseGroup.add(rafter);
-        }
-
-        addSlopeBarrelTiles({
-          alongAxis: 'z',
-          centerX: mainCenterX,
-          ridgeY: ridgeY,
-          ridgeZ: ridgeZ,
-          dir: dir,
-          slopeLen: mainSlopeLen + 0.08,
-          slopeAng: mainSlopeAng,
-          width: mainRoofW - 0.24
-        });
-      }
-
-      // Main House Rounded Clay Ridge + Plump Clay End-Caps + Gable Borders
-      const mainRidgeBeam = new THREE.Mesh(makeRoundedBoxGeo(mainRoofW + 0.08, 0.16, 0.22, 0.05), ridgeClayMat);
-      mainRidgeBeam.position.set(mainCenterX, ridgeY + 0.08, ridgeZ);
-      mainRidgeBeam.castShadow = true;
-      houseGroup.add(mainRidgeBeam);
-      const mainRidgeCrest = new THREE.Mesh(makeRoundedBoxGeo(mainRoofW + 0.14, 0.075, 0.13, 0.03), darkTimberMat);
-      mainRidgeCrest.position.set(mainCenterX, ridgeY + 0.15, ridgeZ);
-      houseGroup.add(mainRidgeCrest);
-
-      for (const endX of [mainCenterX - mainRoofW / 2 - 0.02, mainCenterX + mainRoofW / 2 + 0.02]) {
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), ridgeClayMat);
-        cap.scale.set(0.85, 1.05, 1.0);
-        cap.position.set(endX, ridgeY + 0.12, ridgeZ);
-        cap.castShadow = true;
-        houseGroup.add(cap);
-      }
-
-      for (const gx of [mainCenterX - mainRoofW / 2 + 0.05, mainCenterX + mainRoofW / 2 - 0.05]) {
-        for (const dir of [1, -1]) {
-          const edgeCoping = new THREE.Mesh(
-            makeRoundedBoxGeo(0.15, 0.12, mainSlopeLen + 0.08, 0.045),
-            ridgeClayMat
-          );
-          edgeCoping.position.set(
-            gx,
-            ridgeY - (mainSlopeLen / 2) * Math.sin(mainSlopeAng) + 0.05,
-            ridgeZ + dir * (mainSlopeLen / 2) * Math.cos(mainSlopeAng)
-          );
-          edgeCoping.rotation.x = dir * mainSlopeAng;
-          edgeCoping.castShadow = true;
-          houseGroup.add(edgeCoping);
-        }
-      }
-
-      // =========================================================================
-      // ATTACHED PERPENDICULAR 偏屋 (Side Annex): Flush, Cozy Q-Proportions
-      // =========================================================================
-      const sideXMin = 2.60;
-      const sideXMax = 5.46;
-      const sideW = sideXMax - sideXMin; // 2.86
-      const sideCenterX = (sideXMin + sideXMax) / 2; // 4.03
-      const sideZMin = -3.35;
-      const sideZMax = 1.92;
-      const sideLen = sideZMax - sideZMin; // 5.27
-      const sideCenterZ = (sideZMin + sideZMax) / 2; // -0.715
-      const sideY0 = 0.06;
-      const sideWallH = 1.86;
-      const sideDadoH = 0.66;
-      const sidePeakH = 1.44;
-      const sideRidgeY = sideY0 + sideWallH + sidePeakH; // 3.36 (below main 4.44!)
-
-      const sideDado = new THREE.Mesh(makeRoundedBoxGeo(sideW, sideDadoH, sideLen, 0.07), dadoMat);
-      sideDado.position.set(sideCenterX, sideY0 + sideDadoH / 2, sideCenterZ);
-      sideDado.castShadow = true; sideDado.receiveShadow = true;
-      houseGroup.add(sideDado);
-
-      const sideWall = new THREE.Mesh(makeRoundedBoxGeo(sideW, sideWallH - sideDadoH, sideLen, 0.07), plasterMat);
-      sideWall.position.set(sideCenterX, sideY0 + sideDadoH + (sideWallH - sideDadoH) / 2, sideCenterZ);
-      sideWall.castShadow = true; sideWall.receiveShadow = true;
-      houseGroup.add(sideWall);
-
-      addGableTriangle(houseGroup, sideCenterX, sideY0 + sideWallH, sideZMax - 0.14, sideW, sidePeakH, 0.26, 'xy', plasterMat);
-      addGableTriangle(houseGroup, sideCenterX, sideY0 + sideWallH, sideZMin + 0.14, sideW, sidePeakH, 0.26, 'xy', plasterMat);
-
-      // Cute plump round attic vent ring in upper south gable
-      const atticVentRing = new THREE.Mesh(new THREE.TorusGeometry(0.10, 0.032, 10, 18), darkTimberMat);
-      atticVentRing.position.set(sideCenterX, sideY0 + sideWallH + 0.54, sideZMax + 0.015);
-      houseGroup.add(atticVentRing);
-      const atticVentHole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 14), darkVoidMat);
-      atticVentHole.rotation.x = Math.PI / 2;
-      atticVentHole.position.set(sideCenterX, sideY0 + sideWallH + 0.54, sideZMax + 0.005);
-      houseGroup.add(atticVentHole);
-
-      // Compact shutterless windows on 偏屋
-      addHunanBarWindow(houseGroup, sideCenterX, sideY0 + 1.08, sideZMax + 0.01, 0, 0.72, 0.50, 4);
-      addHunanBarWindow(houseGroup, sideXMax + 0.01, sideY0 + 1.15, -0.40, Math.PI / 2, 0.66, 0.50, 4);
-
-      const sideSlopeAng = Math.atan2(sidePeakH, sideW / 2);
-      const sideHalfSpan = sideW / 2 + 0.48;
-      const sideSlopeRise = sideHalfSpan * Math.tan(sideSlopeAng);
-      const sideSlopeLen = Math.hypot(sideHalfSpan, sideSlopeRise);
-      const sideRoofLen = sideLen + 0.48;
-
-      for (const dir of [-1, 1]) {
-        const sDeck = new THREE.Mesh(
-          makeRoundedBoxGeo(sideSlopeLen, 0.09, sideRoofLen, 0.025),
-          roofDeckMat
-        );
-        sDeck.position.set(
-          sideCenterX + dir * (sideSlopeLen / 2) * Math.cos(sideSlopeAng),
-          sideRidgeY - (sideSlopeLen / 2) * Math.sin(sideSlopeAng) - 0.02,
-          sideCenterZ
-        );
-        sDeck.rotation.z = -dir * sideSlopeAng;
-        sDeck.castShadow = true;
-        sDeck.receiveShadow = true;
-        houseGroup.add(sDeck);
-
-        addSlopeBarrelTiles({
-          alongAxis: 'x',
-          centerZ: sideCenterZ,
-          ridgeX: sideCenterX,
-          ridgeY: sideRidgeY,
-          dir: dir,
-          slopeLen: sideSlopeLen + 0.06,
-          slopeAng: sideSlopeAng,
-          width: sideRoofLen - 0.18
-        });
-      }
-
-      const sideRidgeBeam = new THREE.Mesh(makeRoundedBoxGeo(0.20, 0.14, sideRoofLen + 0.06, 0.045), ridgeClayMat);
-      sideRidgeBeam.position.set(sideCenterX, sideRidgeY + 0.07, sideCenterZ);
-      sideRidgeBeam.castShadow = true;
-      houseGroup.add(sideRidgeBeam);
-
-      for (const endZ of [sideCenterZ - sideRoofLen / 2 - 0.01, sideCenterZ + sideRoofLen / 2 + 0.01]) {
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.10, 12, 10), ridgeClayMat);
-        cap.scale.set(1.0, 1.05, 0.85);
-        cap.position.set(sideCenterX, sideRidgeY + 0.10, endZ);
-        cap.castShadow = true;
-        houseGroup.add(cap);
-      }
-
-      for (const gz of [sideCenterZ - sideRoofLen / 2 + 0.05, sideCenterZ + sideRoofLen / 2 - 0.05]) {
-        for (const dir of [-1, 1]) {
-          const sCoping = new THREE.Mesh(
-            makeRoundedBoxGeo(sideSlopeLen + 0.06, 0.10, 0.13, 0.04),
-            ridgeClayMat
-          );
-          sCoping.position.set(
-            sideCenterX + dir * (sideSlopeLen / 2) * Math.cos(sideSlopeAng),
-            sideRidgeY - (sideSlopeLen / 2) * Math.sin(sideSlopeAng) + 0.04,
-            gz
-          );
-          sCoping.rotation.z = -dir * sideSlopeAng;
-          sCoping.castShadow = true;
-          houseGroup.add(sCoping);
-        }
-      }
-
-      // =========================================================================
-      // ROUNDED STONE TERRACE (廊台), STEPS & Q-STYLE MINIATURE PROPS
-      // =========================================================================
-      const terrace = new THREE.Mesh(makeRoundedBoxGeo(7.72, 0.24, 2.00, 0.065), stoneTrimMat);
-      terrace.position.set(-1.12, 0.12, 0.32);
-      terrace.castShadow = true;
-      terrace.receiveShadow = true;
-      houseGroup.add(terrace);
-
-      const rndCurb = mulberry32(812);
-      for (let cx = -4.72; cx <= 2.35; cx += 0.68) {
-        const cb = new THREE.Mesh(
-          makeRoundedBoxGeo(0.64, 0.085, 0.25, 0.025),
-          rndCurb() > 0.5 ? stoneTrimMat : roughStoneMat
-        );
-        cb.position.set(cx + 0.30, 0.21, 1.24);
-        cb.receiveShadow = true;
-        houseGroup.add(cb);
-      }
-
-      const step1 = new THREE.Mesh(makeRoundedBoxGeo(1.40, 0.16, 0.36, 0.04), stoneTrimMat);
-      step1.position.set(mainCenterX, 0.08, 1.46);
-      step1.castShadow = true; step1.receiveShadow = true;
-      const step2 = new THREE.Mesh(makeRoundedBoxGeo(1.34, 0.09, 0.28, 0.032), roughStoneMat);
-      step2.position.set(mainCenterX, 0.045, 1.72);
-      step2.receiveShadow = true;
-      houseGroup.add(step1, step2);
-
-      const leftStep = new THREE.Mesh(makeRoundedBoxGeo(0.64, 0.14, 0.40, 0.035), stoneTrimMat);
-      leftStep.position.set(-3.72, 0.07, 1.46);
-      leftStep.castShadow = true; leftStep.receiveShadow = true;
-      houseGroup.add(leftStep);
-
-      for (let i = 0; i < 4; i++) {
-        const sw = new THREE.Mesh(makeRoundedBoxGeo(0.56, 0.11, 0.42, 0.03), roughStoneMat);
-        sw.position.set(2.38, 0.055 + (3 - i) * 0.025, 0.95 + i * 0.36);
-        sw.castShadow = true; sw.receiveShadow = true;
-        houseGroup.add(sw);
-      }
-
-      // Chubby belly-curved earthenware pot (圆肚小陶盆)
-      const potGroup = new THREE.Group();
-      potGroup.position.set(-4.08, 0.24, 0.86);
-      const potPts = [
-        new THREE.Vector2(0.0, 0.0),
-        new THREE.Vector2(0.14, 0.01),
-        new THREE.Vector2(0.22, 0.11),
-        new THREE.Vector2(0.23, 0.19),
-        new THREE.Vector2(0.20, 0.25),
-        new THREE.Vector2(0.18, 0.25)
-      ];
-      const potBody = new THREE.Mesh(new THREE.LatheGeometry(potPts, 18), potteryMat);
-      potBody.castShadow = true; potBody.receiveShadow = true;
-      const potRim = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.030, 10, 20), potteryMat);
-      potRim.rotation.x = Math.PI / 2;
-      potRim.position.y = 0.245;
-      const potSoil = new THREE.Mesh(new THREE.CircleGeometry(0.185, 16), darkVoidMat);
-      potSoil.rotation.x = -Math.PI / 2;
-      potSoil.position.y = 0.21;
-      potGroup.add(potBody, potRim, potSoil);
-      houseGroup.add(potGroup);
-
-      // Rounded brick stacks & smooth rounded stone block
-      const brickStackPos = [[-2.62, 0.24, 0.88], [1.46, 0.24, 0.92], [-4.86, 0.02, 0.72]];
-      for (const [bx, by, bz] of brickStackPos) {
-        for (let k = 0; k < 2; k++) {
-          const br = new THREE.Mesh(makeRoundedBoxGeo(0.24, 0.085, 0.15, 0.024), k === 0 ? brickMat : roughStoneMat);
-          br.position.set(bx + k * 0.04, by + 0.042 + k * 0.082, bz);
-          br.rotation.y = k * 0.24;
-          br.castShadow = true;
-          houseGroup.add(br);
-        }
-      }
-      const loneStone = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 10), roughStoneMat);
-      loneStone.scale.set(1.15, 0.65, 1.05);
-      loneStone.position.set(1.56, 0.10, 1.72);
-      loneStone.rotation.y = 0.18;
-      loneStone.castShadow = true; loneStone.receiveShadow = true;
-      houseGroup.add(loneStone);
-
-      // Soft chubby grass tufts (圆润小草簇)
-      const grassMat = new THREE.MeshStandardMaterial({ color: srgb(0x638534), roughness: 0.90 });
-      const grassMatWarm = new THREE.MeshStandardMaterial({ color: srgb(0x769940), roughness: 0.90 });
-      const rndGrass = mulberry32(4492);
-      function addGrassCluster(gx, gz, count, radius) {
+      // Reusable Hunan Retro Rounded-Q House Builder
+      function buildHunanHouse(cfg) {
         const g = new THREE.Group();
-        g.position.set(gx, 0.03, gz);
-        for (let i = 0; i < count; i++) {
-          const rLeaf = 0.055 + rndGrass() * 0.045;
-          const blade = new THREE.Mesh(
-            new THREE.SphereGeometry(rLeaf, 10, 8),
-            rndGrass() > 0.4 ? grassMat : grassMatWarm
-          );
-          blade.scale.set(0.85, 1.75 + rndGrass() * 0.75, 0.85);
-          blade.position.set((rndGrass() - 0.5) * radius, rLeaf * 1.15, (rndGrass() - 0.5) * radius);
-          blade.rotation.set((rndGrass() - 0.5) * 0.42, rndGrass() * Math.PI, (rndGrass() - 0.5) * 0.42);
-          blade.castShadow = true;
-          g.add(blade);
-        }
         scene.add(g);
-      }
-      addGrassCluster(-4.15, 1.56, 9, 0.52);
-      addGrassCluster(-2.95, 1.44, 6, 0.30);
-      addGrassCluster(1.22, 1.58, 10, 0.52);
-      addGrassCluster(5.45, 2.02, 8, 0.44);
-      addGrassCluster(-5.15, 0.45, 8, 0.40);
 
-      // Rounded bamboo chicken-coop fence corner (竹篱笆一角)
-      const fenceGroup = new THREE.Group();
-      scene.add(fenceGroup);
-      const stakeCount = 21;
-      const stakePts = [];
-      for (let i = 0; i < stakeCount; i++) {
-        const t = i / (stakeCount - 1);
-        const finalX = 2.88 + t * 2.55;
-        const finalZ = 2.58 + (t < 0.25 ? (0.25 - t) * 1.6 : (t - 0.25) * 0.35);
-        const h = 0.78 + ((i * 7) % 5) * 0.03;
-        const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.038, h, 8), bambooMat);
-        stake.position.set(finalX, h / 2, finalZ);
-        stake.rotation.z = ((i % 3) - 1) * 0.04;
-        stake.castShadow = true; stake.receiveShadow = true;
-        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), bambooMat);
-        dome.position.set(finalX - Math.sin(stake.rotation.z) * (h / 2), h, finalZ);
-        fenceGroup.add(stake, dome);
-        stakePts.push(new THREE.Vector3(finalX, 0, finalZ));
-      }
-      for (const railY of [0.22, 0.56]) {
-        for (let i = 0; i < stakePts.length - 1; i++) {
-          const p1 = stakePts[i], p2 = stakePts[i + 1];
-          const dx = p2.x - p1.x, dz = p2.z - p1.z;
-          const len = Math.hypot(dx, dz);
-          const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, len + 0.02, 7), bambooMat);
-          rail.position.set((p1.x + p2.x) / 2, railY, (p1.z + p2.z) / 2);
-          rail.rotation.z = Math.PI / 2;
-          rail.rotation.y = -Math.atan2(dz, dx);
-          fenceGroup.add(rail);
+        const cx = cfg.cx;
+        const cz = cfg.cz;
+        const W = cfg.W;
+        const D = cfg.D;
+        const y0 = cfg.y0 != null ? cfg.y0 : 0.22;
+        const wallH = cfg.wallH || 2.32;
+        const dadoH = cfg.dadoH || 0.78;
+        const plasterH = wallH - dadoH;
+        const peakH = cfg.peakH || 1.72;
+        const ridgeY = y0 + wallH + peakH;
+        const zBack = cz - D / 2;
+        const zFront = cz + D / 2;
+
+        const recessW = cfg.recessW || 1.95;
+        const wingW = (W - recessW) / 2;
+        const leftWingX = cx - recessW / 2 - wingW / 2;
+        const rightWingX = cx + recessW / 2 + wingW / 2;
+
+        function addWallBlock(x, z, w, d) {
+          const dado = new THREE.Mesh(makeRoundedBoxGeo(w, dadoH, d, 0.07), dadoMat);
+          dado.position.set(x, y0 + dadoH / 2, z);
+          dado.castShadow = true; dado.receiveShadow = true;
+          g.add(dado);
+
+          const wall = new THREE.Mesh(makeRoundedBoxGeo(w, plasterH, d, 0.07), plasterMat);
+          wall.position.set(x, y0 + dadoH + plasterH / 2, z);
+          wall.castShadow = true; wall.receiveShadow = true;
+          g.add(wall);
         }
+
+        // Left & right wings + rear block safely behind dark vestibule
+        addWallBlock(leftWingX, cz, wingW, D);
+        addWallBlock(rightWingX, cz, wingW, D);
+        const recessDepth = 0.82;
+        const recessBackZ = zFront - recessDepth;
+        const coreDepth = Math.max(1.2, D - recessDepth - 0.72);
+        addWallBlock(cx, zBack + coreDepth / 2, recessW, coreDepth);
+
+        // Recessed dark wood center hall (堂屋)
+        for (const side of [-1, 1]) {
+          const cheek = new THREE.Mesh(makeRoundedBoxGeo(0.08, wallH, recessDepth + 0.02, 0.02), oldWoodMat);
+          cheek.position.set(cx + side * (recessW / 2 - 0.035), y0 + wallH / 2, (recessBackZ + zFront) / 2);
+          cheek.castShadow = true; cheek.receiveShadow = true;
+          g.add(cheek);
+        }
+        const soffit = new THREE.Mesh(makeRoundedBoxGeo(recessW, 0.09, recessDepth + 0.04, 0.025), darkTimberMat);
+        soffit.position.set(cx, y0 + wallH - 0.04, (recessBackZ + zFront) / 2);
+        soffit.receiveShadow = true;
+        g.add(soffit);
+
+        const doorW = cfg.doorW || 0.96, doorH = cfg.doorH || 1.74;
+        const flankW = (recessW - doorW) / 2;
+        for (const side of [-1, 1]) {
+          const panel = new THREE.Mesh(makeRoundedBoxGeo(flankW, wallH, 0.09, 0.02), oldWoodMat);
+          panel.position.set(cx + side * (doorW / 2 + flankW / 2), y0 + wallH / 2, recessBackZ);
+          panel.castShadow = true; panel.receiveShadow = true;
+          g.add(panel);
+        }
+        const transomH = wallH - doorH;
+        const transom = new THREE.Mesh(makeRoundedBoxGeo(doorW, transomH, 0.09, 0.02), oldWoodMat);
+        transom.position.set(cx, y0 + doorH + transomH / 2, recessBackZ);
+        transom.castShadow = true;
+        g.add(transom);
+
+        for (const side of [-1, 1]) {
+          const jamb = new THREE.Mesh(makeRoundedBoxGeo(0.11, doorH + 0.08, 0.14, 0.032), darkTimberMat);
+          jamb.position.set(cx + side * (doorW / 2 + 0.04), y0 + (doorH + 0.08) / 2, recessBackZ + 0.03);
+          jamb.castShadow = true;
+          g.add(jamb);
+        }
+        const lintel = new THREE.Mesh(makeRoundedBoxGeo(doorW + 0.34, 0.15, 0.18, 0.038), darkTimberMat);
+        lintel.position.set(cx, y0 + doorH + 0.06, recessBackZ + 0.04);
+        lintel.castShadow = true;
+        g.add(lintel);
+
+        const threshold = new THREE.Mesh(makeRoundedBoxGeo(doorW + 0.14, 0.07, 0.22, 0.02), roughStoneMat);
+        threshold.position.set(cx, y0 + 0.03, recessBackZ + 0.02);
+        g.add(threshold);
+
+        // Sealed dark interior vestibule cavity
+        const innerFloor = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.08, 0.78), darkVoidMat);
+        innerFloor.position.set(cx, y0 + 0.01, recessBackZ - 0.34);
+        g.add(innerFloor);
+        const innerCeiling = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.12, 0.78), darkVoidMat);
+        innerCeiling.position.set(cx, y0 + doorH + 0.22, recessBackZ - 0.34);
+        g.add(innerCeiling);
+        const hallDepthWall = new THREE.Mesh(new THREE.BoxGeometry(1.65, doorH + 0.36, 0.10), darkVoidMat);
+        hallDepthWall.position.set(cx, y0 + doorH / 2 + 0.08, recessBackZ - 0.68);
+        g.add(hallDepthWall);
+        for (const side of [-1, 1]) {
+          const innerSide = new THREE.Mesh(new THREE.BoxGeometry(0.10, doorH + 0.36, 0.76), darkVoidMat);
+          innerSide.position.set(cx + side * 0.72, y0 + doorH / 2 + 0.08, recessBackZ - 0.32);
+          g.add(innerSide);
+        }
+        const hallGlowPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 1.30), makeWindowGlassMat(cx * 0.7));
+        hallGlowPlane.position.set(cx, y0 + 0.85, recessBackZ - 0.60);
+        g.add(hallGlowPlane);
+
+        const outerBayBeam = new THREE.Mesh(makeRoundedBoxGeo(recessW + 0.16, 0.13, 0.14, 0.032), darkTimberMat);
+        outerBayBeam.position.set(cx, y0 + wallH - 0.08, zFront - 0.04);
+        outerBayBeam.castShadow = true;
+        g.add(outerBayBeam);
+
+        // Compact shutterless vertical-bar windows
+        addHunanBarWindow(g, leftWingX, y0 + 1.28, zFront + 0.01, 0, 0.78, 0.56, 5);
+        addHunanBarWindow(g, rightWingX, y0 + 1.28, zFront + 0.01, 0, 0.78, 0.56, 5);
+        addHunanBarWindow(g, leftWingX, y0 + 1.30, zBack - 0.01, Math.PI, 0.72, 0.52, 4);
+        addHunanBarWindow(g, rightWingX, y0 + 1.30, zBack - 0.01, Math.PI, 0.72, 0.52, 4);
+        addHunanBarWindow(g, cx - W / 2 - 0.01, y0 + 1.30, cz, -Math.PI / 2, 0.64, 0.48, 4);
+
+        // Gable triangles
+        addGableTriangle(g, cx - W / 2 + 0.15, y0 + wallH, cz, D, peakH, 0.28, 'yz', plasterMat);
+        addGableTriangle(g, cx + W / 2 - 0.15, y0 + wallH, cz, D, peakH, 0.28, 'yz', plasterMat);
+
+        // Roof slopes + capsule brown clay tiles
+        const halfSpan = D / 2 + 0.62;
+        const peakRise = peakH + 0.62 * (peakH / (D / 2));
+        const slopeAng = Math.atan2(peakH, D / 2);
+        const slopeLen = Math.hypot(halfSpan, peakRise);
+        const roofW = W + 0.58;
+
+        for (const dir of [1, -1]) {
+          const deck = new THREE.Mesh(makeRoundedBoxGeo(roofW, 0.10, slopeLen, 0.03), roofDeckMat);
+          deck.position.set(
+            cx,
+            ridgeY - (slopeLen / 2) * Math.sin(slopeAng) - 0.02,
+            cz + dir * (slopeLen / 2) * Math.cos(slopeAng)
+          );
+          deck.rotation.x = dir * slopeAng;
+          deck.castShadow = true; deck.receiveShadow = true;
+          g.add(deck);
+
+          for (let rx = cx - W / 2 + 0.18; rx <= cx + W / 2 - 0.18; rx += 0.44) {
+            const rafter = new THREE.Mesh(makeRoundedBoxGeo(0.068, 0.076, 0.25, 0.018), darkTimberMat);
+            rafter.position.set(
+              rx,
+              ridgeY - (slopeLen - 0.14) * Math.sin(slopeAng) - 0.09,
+              cz + dir * (slopeLen - 0.14) * Math.cos(slopeAng)
+            );
+            rafter.rotation.x = dir * slopeAng;
+            g.add(rafter);
+          }
+
+          addSlopeBarrelTiles({
+            alongAxis: 'z',
+            centerX: cx,
+            ridgeY: ridgeY,
+            ridgeZ: cz,
+            dir: dir,
+            slopeLen: slopeLen + 0.08,
+            slopeAng: slopeAng,
+            width: roofW - 0.22
+          });
+        }
+
+        // Rounded clay ridge + spherical end caps + gable borders
+        const ridgeBeam = new THREE.Mesh(makeRoundedBoxGeo(roofW + 0.08, 0.15, 0.21, 0.048), ridgeClayMat);
+        ridgeBeam.position.set(cx, ridgeY + 0.075, cz);
+        ridgeBeam.castShadow = true;
+        g.add(ridgeBeam);
+        const ridgeCrest = new THREE.Mesh(makeRoundedBoxGeo(roofW + 0.12, 0.07, 0.12, 0.028), darkTimberMat);
+        ridgeCrest.position.set(cx, ridgeY + 0.14, cz);
+        g.add(ridgeCrest);
+
+        for (const endX of [cx - roofW / 2 - 0.02, cx + roofW / 2 + 0.02]) {
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), ridgeClayMat);
+          cap.scale.set(0.85, 1.05, 1.0);
+          cap.position.set(endX, ridgeY + 0.11, cz);
+          cap.castShadow = true;
+          g.add(cap);
+        }
+
+        for (const gx of [cx - roofW / 2 + 0.05, cx + roofW / 2 - 0.05]) {
+          for (const dir of [1, -1]) {
+            const coping = new THREE.Mesh(makeRoundedBoxGeo(0.14, 0.11, slopeLen + 0.08, 0.04), ridgeClayMat);
+            coping.position.set(
+              gx,
+              ridgeY - (slopeLen / 2) * Math.sin(slopeAng) + 0.045,
+              cz + dir * (slopeLen / 2) * Math.cos(slopeAng)
+            );
+            coping.rotation.x = dir * slopeAng;
+            coping.castShadow = true;
+            g.add(coping);
+          }
+        }
+
+        // Stone terrace + entrance steps
+        const terrace = new THREE.Mesh(makeRoundedBoxGeo(W + 0.28, y0, 1.92, 0.06), stoneTrimMat);
+        terrace.position.set(cx, y0 / 2, zFront + 0.06);
+        terrace.castShadow = true; terrace.receiveShadow = true;
+        g.add(terrace);
+
+        const step1 = new THREE.Mesh(makeRoundedBoxGeo(1.34, y0 * 0.65, 0.34, 0.036), stoneTrimMat);
+        step1.position.set(cx, y0 * 0.325, zFront + 1.15);
+        step1.castShadow = true; step1.receiveShadow = true;
+        const step2 = new THREE.Mesh(makeRoundedBoxGeo(1.28, y0 * 0.35, 0.26, 0.028), roughStoneMat);
+        step2.position.set(cx, y0 * 0.175, zFront + 1.38);
+        step2.receiveShadow = true;
+        g.add(step1, step2);
+
+        // Optional perpendicular attached side wing (偏屋 / east wing)
+        if (cfg.sideAnnex) {
+          const sa = cfg.sideAnnex;
+          const sxMin = cx + W / 2;
+          const sxMax = sxMin + sa.w;
+          const sCenterX = (sxMin + sxMax) / 2;
+          const szMin = sa.zMin;
+          const szMax = sa.zMax;
+          const sLen = szMax - szMin;
+          const sCenterZ = (szMin + szMax) / 2;
+          const sy0 = 0.05;
+          const sWallH = sa.wallH || 1.84;
+          const sDadoH = sa.dadoH || 0.65;
+          const sPeakH = sa.peakH || 1.42;
+          const sRidgeY = sy0 + sWallH + sPeakH;
+
+          const sDado = new THREE.Mesh(makeRoundedBoxGeo(sa.w, sDadoH, sLen, 0.07), dadoMat);
+          sDado.position.set(sCenterX, sy0 + sDadoH / 2, sCenterZ);
+          sDado.castShadow = true; sDado.receiveShadow = true;
+          g.add(sDado);
+
+          const sWall = new THREE.Mesh(makeRoundedBoxGeo(sa.w, sWallH - sDadoH, sLen, 0.07), plasterMat);
+          sWall.position.set(sCenterX, sy0 + sDadoH + (sWallH - sDadoH) / 2, sCenterZ);
+          sWall.castShadow = true; sWall.receiveShadow = true;
+          g.add(sWall);
+
+          addGableTriangle(g, sCenterX, sy0 + sWallH, szMax - 0.13, sa.w, sPeakH, 0.25, 'xy', plasterMat);
+          addGableTriangle(g, sCenterX, sy0 + sWallH, szMin + 0.13, sa.w, sPeakH, 0.25, 'xy', plasterMat);
+
+          if (sa.atticVent) {
+            const ventRing = new THREE.Mesh(new THREE.TorusGeometry(0.10, 0.030, 8, 16), darkTimberMat);
+            ventRing.position.set(sCenterX, sy0 + sWallH + 0.52, szMax + 0.015);
+            const ventHole = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.06, 12), darkVoidMat);
+            ventHole.rotation.x = Math.PI / 2;
+            ventHole.position.set(sCenterX, sy0 + sWallH + 0.52, szMax + 0.005);
+            g.add(ventRing, ventHole);
+          }
+
+          addHunanBarWindow(g, sCenterX, sy0 + 1.06, szMax + 0.01, 0, 0.70, 0.48, 4);
+          addHunanBarWindow(g, sxMax + 0.01, sy0 + 1.12, sCenterZ + 0.2, Math.PI / 2, 0.62, 0.46, 4);
+
+          const sSlopeAng = Math.atan2(sPeakH, sa.w / 2);
+          const sHalfSpan = sa.w / 2 + 0.46;
+          const sSlopeRise = sHalfSpan * Math.tan(sSlopeAng);
+          const sSlopeLen = Math.hypot(sHalfSpan, sSlopeRise);
+          const sRoofLen = sLen + 0.46;
+
+          for (const dir of [-1, 1]) {
+            const sDeck = new THREE.Mesh(makeRoundedBoxGeo(sSlopeLen, 0.09, sRoofLen, 0.025), roofDeckMat);
+            sDeck.position.set(
+              sCenterX + dir * (sSlopeLen / 2) * Math.cos(sSlopeAng),
+              sRidgeY - (sSlopeLen / 2) * Math.sin(sSlopeAng) - 0.02,
+              sCenterZ
+            );
+            sDeck.rotation.z = -dir * sSlopeAng;
+            sDeck.castShadow = true; sDeck.receiveShadow = true;
+            g.add(sDeck);
+
+            addSlopeBarrelTiles({
+              alongAxis: 'x',
+              centerZ: sCenterZ,
+              ridgeX: sCenterX,
+              ridgeY: sRidgeY,
+              dir: dir,
+              slopeLen: sSlopeLen + 0.06,
+              slopeAng: sSlopeAng,
+              width: sRoofLen - 0.18
+            });
+          }
+
+          const sRidgeBeam = new THREE.Mesh(makeRoundedBoxGeo(0.19, 0.13, sRoofLen + 0.06, 0.042), ridgeClayMat);
+          sRidgeBeam.position.set(sCenterX, sRidgeY + 0.065, sCenterZ);
+          sRidgeBeam.castShadow = true;
+          g.add(sRidgeBeam);
+
+          for (const endZ of [sCenterZ - sRoofLen / 2 - 0.01, sCenterZ + sRoofLen / 2 + 0.01]) {
+            const cap = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), ridgeClayMat);
+            cap.scale.set(1.0, 1.05, 0.85);
+            cap.position.set(sCenterX, sRidgeY + 0.095, endZ);
+            cap.castShadow = true;
+            g.add(cap);
+          }
+
+          for (const gz of [sCenterZ - sRoofLen / 2 + 0.05, sCenterZ + sRoofLen / 2 - 0.05]) {
+            for (const dir of [-1, 1]) {
+              const sCoping = new THREE.Mesh(makeRoundedBoxGeo(sSlopeLen + 0.06, 0.095, 0.12, 0.036), ridgeClayMat);
+              sCoping.position.set(
+                sCenterX + dir * (sSlopeLen / 2) * Math.cos(sSlopeAng),
+                sRidgeY - (sSlopeLen / 2) * Math.sin(sSlopeAng) + 0.035,
+                gz
+              );
+              sCoping.rotation.z = -dir * sSlopeAng;
+              sCoping.castShadow = true;
+              g.add(sCoping);
+            }
+          }
+
+          if (sa.sideSteps) {
+            for (let i = 0; i < 4; i++) {
+              const sw = new THREE.Mesh(makeRoundedBoxGeo(0.50, 0.10, 0.38, 0.028), roughStoneMat);
+              sw.position.set(sxMin - 0.22, 0.05 + (3 - i) * 0.022, zFront + 0.45 + i * 0.34);
+              sw.castShadow = true; sw.receiveShadow = true;
+              g.add(sw);
+            }
+          }
+        }
+
+        return { group: g, cx, zFront, y0, recessBackZ };
       }
 
-      // ---------- Single-Draw-Call InstancedMesh for Capsule Brown Tiles ----------
-      const tileGeo = makeCapsuleTileGeo(0.080, 0.10);
-      const tileMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0.02 });
-      const tilesIM = new THREE.InstancedMesh(tileGeo, tileMat, tileEntries.length);
-      tilesIM.castShadow = true;
-      tilesIM.receiveShadow = true;
-      const tmpC = new THREE.Color();
-      for (let i = 0; i < tileEntries.length; i++) {
-        tilesIM.setMatrixAt(i, tileEntries[i].matrix);
-        tilesIM.setColorAt(i, tmpC.setHex(tileEntries[i].hex).convertSRGBToLinear());
-      }
-      tilesIM.instanceMatrix.needsUpdate = true;
-      if (tilesIM.instanceColor) tilesIM.instanceColor.needsUpdate = true;
-      houseGroup.add(tilesIM);
-
-      // ---------- Smooth Plump Perimeter Bushes (团子灌木) ----------
+      // ---------- Helper Props: Trees, Bushes, Banana Plants, Grass ----------
       const foliageMats = [
         new THREE.MeshStandardMaterial({ color: srgb(0x4b7234), roughness: 0.88 }),
         new THREE.MeshStandardMaterial({ color: srgb(0x5e843c), roughness: 0.88 }),
         new THREE.MeshStandardMaterial({ color: srgb(0x3f6029), roughness: 0.88 })
       ];
+      const jujubeLeafMats = [
+        new THREE.MeshStandardMaterial({ color: srgb(0x6d8e3b), roughness: 0.86 }),
+        new THREE.MeshStandardMaterial({ color: srgb(0x82a346), roughness: 0.86 }),
+        new THREE.MeshStandardMaterial({ color: srgb(0x5b7a2f), roughness: 0.86 })
+      ];
+      const barkMat = new THREE.MeshStandardMaterial({ color: srgb(0x5c422c), roughness: 0.92 });
+      const fruitRedMat = new THREE.MeshStandardMaterial({ color: srgb(0xc84b31), roughness: 0.65 });
+
       function addBush(x, z, r, h) {
         const g = new THREE.Group();
         g.position.set(x, 0, z);
         for (let i = 0; i < 4; i++) {
-          const ox = (i === 0 ? 0 : Math.cos(i * 2.1) * r * 0.44);
-          const oz = (i === 0 ? 0 : Math.sin(i * 2.1) * r * 0.44);
+          const ox = i === 0 ? 0 : Math.cos(i * 2.1) * r * 0.44;
+          const oz = i === 0 ? 0 : Math.sin(i * 2.1) * r * 0.44;
           const puffR = r * (i === 0 ? 0.74 : 0.54);
-          const puff = new THREE.Mesh(
-            new THREE.SphereGeometry(puffR, 16, 12),
-            foliageMats[i % foliageMats.length]
-          );
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(puffR, 14, 10), foliageMats[i % foliageMats.length]);
           puff.scale.y = h / r;
           puff.position.set(ox, puffR * (h / r) * 0.65, oz);
           puff.castShadow = true; puff.receiveShadow = true;
@@ -1093,15 +1022,619 @@
         }
         scene.add(g);
       }
-      for (let bz = -3.8; bz <= 2.4; bz += 1.05) {
-        addBush(-6.05 + Math.sin(bz) * 0.18, bz, 0.78, 0.72);
+
+      function addQTree(x, z, scale, isJujube) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        const s = scale || 1.0;
+
+        // Slightly curved tapered trunk + branch
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * s, 0.18 * s, 1.35 * s, 10), barkMat);
+        trunk.position.set(0, 0.66 * s, 0);
+        trunk.rotation.z = 0.08;
+        trunk.castShadow = true; trunk.receiveShadow = true;
+        g.add(trunk);
+
+        const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.06 * s, 0.09 * s, 0.75 * s, 8), barkMat);
+        branch.position.set(-0.22 * s, 1.25 * s, 0.05 * s);
+        branch.rotation.z = 0.58;
+        branch.castShadow = true;
+        g.add(branch);
+
+        const mats = isJujube ? jujubeLeafMats : foliageMats;
+        const puffs = [
+          [0.0, 1.85, 0.0, 0.85],
+          [-0.45, 1.65, 0.25, 0.62],
+          [0.48, 1.68, -0.18, 0.64],
+          [0.12, 1.72, 0.45, 0.56],
+          [-0.18, 1.78, -0.42, 0.58],
+          [0.05, 2.22, 0.05, 0.55]
+        ];
+        for (let i = 0; i < puffs.length; i++) {
+          const [px, py, pz, pr] = puffs[i];
+          const m = new THREE.Mesh(new THREE.SphereGeometry(pr * s, 14, 10), mats[i % mats.length]);
+          m.scale.y = 0.86;
+          m.position.set(px * s, py * s, pz * s);
+          m.castShadow = true; m.receiveShadow = true;
+          g.add(m);
+        }
+
+        if (isJujube) {
+          const rndF = mulberry32(Math.round((x + z) * 100));
+          for (let f = 0; f < 10; f++) {
+            const ang = rndF() * Math.PI * 2;
+            const fr = (0.45 + rndF() * 0.45) * s;
+            const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.055 * s, 8, 6), fruitRedMat);
+            fruit.position.set(Math.cos(ang) * fr, (1.42 + rndF() * 0.55) * s, Math.sin(ang) * fr);
+            g.add(fruit);
+          }
+        }
+        scene.add(g);
       }
-      addBush(-4.2, -5.2, 1.35, 1.15);
-      addBush(-1.6, -5.5, 1.45, 1.25);
-      addBush(1.2, -5.4, 1.28, 1.10);
-      addBush(4.8, -5.0, 1.32, 1.15);
-      addBush(6.5, -1.8, 0.95, 0.85);
-      addBush(6.4, 1.8, 0.82, 0.72);
+
+      // 大堂鸟植物 / Lush Broad-Leaf Banana Plant Cluster
+      function addBananaCluster(x, z, scale) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        const s = scale || 1.0;
+        const leafMat = new THREE.MeshStandardMaterial({ color: srgb(0x689738), roughness: 0.78 });
+        const stemMat = new THREE.MeshStandardMaterial({ color: srgb(0x52782c), roughness: 0.88 });
+
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * s, 0.14 * s, 0.85 * s, 8), stemMat);
+        stem.position.y = 0.42 * s;
+        stem.castShadow = true;
+        g.add(stem);
+
+        for (let i = 0; i < 7; i++) {
+          const yaw = (i / 7) * Math.PI * 2 + 0.2;
+          const frond = new THREE.Group();
+          frond.position.set(0, (0.65 + (i % 2) * 0.16) * s, 0);
+          frond.rotation.y = yaw;
+
+          const blade = new THREE.Mesh(new THREE.SphereGeometry(0.24 * s, 10, 8), leafMat);
+          blade.scale.set(0.75, 0.16, 2.75);
+          blade.position.set(0, 0.12 * s, 0.62 * s);
+          blade.rotation.x = 0.38 + (i % 3) * 0.10;
+          blade.castShadow = true;
+          frond.add(blade);
+          g.add(frond);
+        }
+        scene.add(g);
+      }
+
+      const grassMat = new THREE.MeshStandardMaterial({ color: srgb(0x638534), roughness: 0.90 });
+      const grassMatWarm = new THREE.MeshStandardMaterial({ color: srgb(0x769940), roughness: 0.90 });
+      const rndGrass = mulberry32(4492);
+      function addGrassCluster(gx, gz, count, radius) {
+        const g = new THREE.Group();
+        g.position.set(gx, 0.03, gz);
+        for (let i = 0; i < count; i++) {
+          const rLeaf = 0.052 + rndGrass() * 0.042;
+          const blade = new THREE.Mesh(
+            new THREE.SphereGeometry(rLeaf, 8, 6),
+            rndGrass() > 0.4 ? grassMat : grassMatWarm
+          );
+          blade.scale.set(0.85, 1.75 + rndGrass() * 0.70, 0.85);
+          blade.position.set((rndGrass() - 0.5) * radius, rLeaf * 1.15, (rndGrass() - 0.5) * radius);
+          blade.rotation.set((rndGrass() - 0.5) * 0.42, rndGrass() * Math.PI, (rndGrass() - 0.5) * 0.42);
+          blade.castShadow = true;
+          g.add(blade);
+        }
+        scene.add(g);
+      }
+
+      // =========================================================================
+      // 1. LEFT NEIGHBOR (邻居家屋子 + 邻居家沃场 + 枣树 + 大堂鸟植物)
+      // =========================================================================
+      const leftHouse = buildHunanHouse({
+        cx: -13.0, cz: -8.35, W: 6.2, D: 3.5, y0: 0.20, wallH: 2.24, dadoH: 0.74, peakH: 1.62, recessW: 1.76
+      });
+      const leftYard = new THREE.Mesh(makeRoundedBoxGeo(8.2, 0.045, 5.2, 0.32), neighborYardMat);
+      leftYard.position.set(-13.0, 0.022, -3.35);
+      leftYard.receiveShadow = true;
+      scene.add(leftYard);
+
+      // Low rustic stone curb stones & clay jar in left neighbor yard
+      for (const sx of [-16.3, -15.4, -14.5, -11.4, -10.4]) {
+        const curb = new THREE.Mesh(makeRoundedBoxGeo(0.75, 0.16, 0.34, 0.05), roughStoneMat);
+        curb.position.set(sx, 0.08, -0.78);
+        curb.castShadow = true; curb.receiveShadow = true;
+        scene.add(curb);
+      }
+      const leftJar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.30, 12), potteryMat);
+      leftJar.position.set(-15.5, 0.35, -5.85);
+      leftJar.castShadow = true;
+      scene.add(leftJar);
+
+      addQTree(-16.1, -2.0, 0.85, true); // 枣树
+      addBananaCluster(-9.5, -3.5, 1.15); // 大堂鸟植物
+      addBananaCluster(-9.55, -5.0, 0.92);
+      addQTree(-17.7, -5.5, 1.18, false);
+
+      // Hedge & Footpath Separator #1
+      for (let hz = -9.6; hz <= -1.2; hz += 1.25) {
+        addBush(-8.25 + Math.sin(hz * 0.8) * 0.12, hz, 0.68, 0.64);
+      }
+
+      // =========================================================================
+      // 2. GRANDMA'S COMPOUND (奶奶家正屋 + 偏屋 + 沃场 + 井 + 枣树 + 鸡圈)
+      // =========================================================================
+      const grandmaHouse = buildHunanHouse({
+        cx: -3.10, cz: -8.20, W: 7.20, D: 3.80, y0: 0.24, wallH: 2.36, dadoH: 0.80, peakH: 1.80, recessW: 2.06,
+        sideAnnex: { w: 2.82, zMin: -9.95, zMax: -4.75, wallH: 1.86, dadoH: 0.66, peakH: 1.44, atticVent: true, sideSteps: true }
+      });
+
+      // Grandma's Flagstone Courtyard (奶奶家沃场)
+      const grandmaYard = new THREE.Mesh(makeRoundedBoxGeo(7.35, 0.05, 5.30, 0.30), yardMat);
+      grandmaYard.position.set(-3.10, 0.024, -3.35);
+      grandmaYard.receiveShadow = true;
+      scene.add(grandmaYard);
+
+      // Offset left step + chubby terracotta pot + bricks + smooth stone + grass
+      const leftStep = new THREE.Mesh(makeRoundedBoxGeo(0.62, 0.14, 0.38, 0.032), stoneTrimMat);
+      leftStep.position.set(-5.65, 0.07, -5.22);
+      leftStep.castShadow = true; leftStep.receiveShadow = true;
+      scene.add(leftStep);
+
+      const potGroup = new THREE.Group();
+      potGroup.position.set(-6.05, 0.24, -5.80);
+      const potPts = [
+        new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.14, 0.01),
+        new THREE.Vector2(0.22, 0.11), new THREE.Vector2(0.23, 0.19),
+        new THREE.Vector2(0.20, 0.25), new THREE.Vector2(0.18, 0.25)
+      ];
+      const potBody = new THREE.Mesh(new THREE.LatheGeometry(potPts, 16), potteryMat);
+      potBody.castShadow = true;
+      const potRim = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.028, 8, 18), potteryMat);
+      potRim.rotation.x = Math.PI / 2; potRim.position.y = 0.245;
+      const potSoil = new THREE.Mesh(new THREE.CircleGeometry(0.18, 14), darkVoidMat);
+      potSoil.rotation.x = -Math.PI / 2; potSoil.position.y = 0.21;
+      potGroup.add(potBody, potRim, potSoil);
+      scene.add(potGroup);
+
+      for (const [bx, by, bz] of [[-4.55, 0.24, -5.78], [-0.55, 0.24, -5.74]]) {
+        for (let k = 0; k < 2; k++) {
+          const br = new THREE.Mesh(makeRoundedBoxGeo(0.22, 0.08, 0.14, 0.022), k === 0 ? brickMat : roughStoneMat);
+          br.position.set(bx + k * 0.04, by + 0.04 + k * 0.08, bz);
+          br.rotation.y = k * 0.24;
+          br.castShadow = true;
+          scene.add(br);
+        }
+      }
+      addGrassCluster(-6.05, -5.05, 8, 0.48);
+      addGrassCluster(-0.75, -5.05, 9, 0.48);
+
+      // Well (井) positioned clear to the left of Jujube Tree so BOTH are visible!
+      const wellGroup = new THREE.Group();
+      wellGroup.position.set(-1.35, 0.02, -2.65);
+      const wellPad = new THREE.Mesh(makeRoundedBoxGeo(1.24, 0.08, 1.24, 0.18), roughStoneMat);
+      wellPad.position.y = 0.04;
+      wellPad.receiveShadow = true;
+      const wellWall = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.51, 0.58, 18, 1, true), dadoMat);
+      wellWall.position.y = 0.35;
+      wellWall.castShadow = true; wellWall.receiveShadow = true;
+      const wellInnerWall = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.56, 18, 1, true), darkVoidMat);
+      wellInnerWall.position.y = 0.34;
+      const wellRim = new THREE.Mesh(new THREE.TorusGeometry(0.425, 0.072, 10, 20), stoneTrimMat);
+      wellRim.rotation.x = Math.PI / 2; wellRim.position.y = 0.64;
+      wellRim.castShadow = true;
+      const wellWater = new THREE.Mesh(
+        new THREE.CircleGeometry(0.375, 18),
+        new THREE.MeshStandardMaterial({ color: srgb(0x4b92ab), roughness: 0.14, metalness: 0.18 })
+      );
+      wellWater.rotation.x = -Math.PI / 2;
+      wellWater.position.y = 0.52;
+      const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.22, 12), oldWoodMat);
+      bucket.position.set(-0.52, 0.18, 0.34);
+      bucket.castShadow = true;
+      wellGroup.add(wellPad, wellWall, wellInnerWall, wellRim, wellWater, bucket);
+      scene.add(wellGroup);
+
+      // Jujube Tree (枣树) at bottom-right of Grandma's yard, clear of Well & House door
+      addQTree(-0.08, -1.22, 0.78, true);
+
+      // Chicken Coop (鸡圈) south of 偏屋 (X = +0.75..+3.55, Z = -4.25..-0.75)
+      const coopGroup = new THREE.Group();
+      scene.add(coopGroup);
+      const coopFloor = new THREE.Mesh(makeRoundedBoxGeo(2.85, 0.05, 3.55, 0.35), coopEarthMat);
+      coopFloor.position.set(2.15, 0.024, -2.50);
+      coopFloor.receiveShadow = true;
+      coopGroup.add(coopFloor);
+
+      // Rounded perimeter bamboo coop fence with dome caps
+      const coopFencePts = [];
+      const coopLeft = 0.78, coopRight = 3.52, coopTop = -4.20, coopBot = -0.80;
+      const ptsPerSide = 8;
+      for (let i = 0; i < ptsPerSide; i++) coopFencePts.push(new THREE.Vector3(coopLeft, 0, coopTop + (i / ptsPerSide) * (coopBot - coopTop)));
+      for (let i = 0; i < ptsPerSide; i++) coopFencePts.push(new THREE.Vector3(coopLeft + (i / ptsPerSide) * (coopRight - coopLeft), 0, coopBot));
+      for (let i = 0; i < ptsPerSide; i++) coopFencePts.push(new THREE.Vector3(coopRight, 0, coopBot - (i / ptsPerSide) * (coopBot - coopTop)));
+      for (let i = 0; i < ptsPerSide; i++) coopFencePts.push(new THREE.Vector3(coopRight - (i / ptsPerSide) * (coopRight - coopLeft), 0, coopTop));
+
+      for (let i = 0; i < coopFencePts.length; i++) {
+        const pt = coopFencePts[i];
+        const h = 0.78 + ((i * 5) % 4) * 0.03;
+        const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.034, h, 7), bambooMat);
+        stake.position.set(pt.x, h / 2, pt.z);
+        stake.castShadow = true;
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.031, 7, 5), bambooMat);
+        dome.position.set(pt.x, h, pt.z);
+        coopGroup.add(stake, dome);
+
+        const next = coopFencePts[(i + 1) % coopFencePts.length];
+        const dx = next.x - pt.x, dz = next.z - pt.z;
+        const len = Math.hypot(dx, dz);
+        for (const railY of [0.22, 0.56]) {
+          const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, len + 0.02, 6), bambooMat);
+          rail.position.set((pt.x + next.x) / 2, railY, (pt.z + next.z) / 2);
+          rail.rotation.z = Math.PI / 2;
+          rail.rotation.y = -Math.atan2(dz, dx);
+          coopGroup.add(rail);
+        }
+      }
+
+      // Cute Q-style Chickens (小胖鸡) inside 鸡圈
+      const chickens = [];
+      const chickenPos = [[1.55, -2.0], [2.45, -1.65], [2.75, -2.85], [1.72, -3.30]];
+      const chWhiteMat = new THREE.MeshStandardMaterial({ color: srgb(0xf4ead6), roughness: 0.85 });
+      const chBrownMat = new THREE.MeshStandardMaterial({ color: srgb(0xc77738), roughness: 0.85 });
+      const chCombMat = new THREE.MeshStandardMaterial({ color: srgb(0xd43f2d), roughness: 0.75 });
+      const chBeakMat = new THREE.MeshStandardMaterial({ color: srgb(0xebaa38), roughness: 0.75 });
+
+      for (let i = 0; i < chickenPos.length; i++) {
+        const [cxp, czp] = chickenPos[i];
+        const cg = new THREE.Group();
+        cg.position.set(cxp, 0.05, czp);
+        cg.rotation.y = i * 1.45;
+        const bMat = i % 2 === 0 ? chBrownMat : chWhiteMat;
+
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), bMat);
+        body.scale.set(1.25, 0.95, 0.95);
+        body.position.y = 0.14;
+        body.castShadow = true;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), bMat);
+        head.position.set(0.13, 0.25, 0);
+        const comb = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 5), chCombMat);
+        comb.position.set(0.14, 0.34, 0);
+        const beak = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.06, 6), chBeakMat);
+        beak.rotation.z = -Math.PI / 2;
+        beak.position.set(0.22, 0.25, 0);
+        cg.add(body, head, comb, beak);
+        coopGroup.add(cg);
+        chickens.push({ group: cg, baseY: 0.05, phase: i * 1.7 });
+      }
+
+      // =========================================================================
+      // 3. VEGETABLE GARDEN (菜地: X = +4.6..+10.2, Z = -10.0..-0.75)
+      // =========================================================================
+      const gardenGroup = new THREE.Group();
+      scene.add(gardenGroup);
+
+      // Garden bamboo border fence posts
+      const gXMin = 4.65, gXMax = 10.15, gZMin = -9.90, gZMax = -0.80;
+      function addFenceLine(x1, z1, x2, z2, steps) {
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const x = x1 + (x2 - x1) * t;
+          const z = z1 + (z2 - z1) * t;
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.72, 6), bambooMat);
+          post.position.set(x, 0.36, z);
+          post.castShadow = true;
+          gardenGroup.add(post);
+        }
+        const len = Math.hypot(x2 - x1, z2 - z1);
+        for (const ry of [0.24, 0.56]) {
+          const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, len, 6), bambooMat);
+          rail.position.set((x1 + x2) / 2, ry, (z1 + z2) / 2);
+          rail.rotation.z = Math.PI / 2;
+          rail.rotation.y = -Math.atan2(z2 - z1, x2 - x1);
+          gardenGroup.add(rail);
+        }
+      }
+      addFenceLine(gXMin, gZMin, gXMin, gZMax, 12);
+      addFenceLine(gXMax, gZMin, gXMax, gZMax, 12);
+      addFenceLine(gXMin, gZMin, gXMax, gZMin, 8);
+      addFenceLine(gXMin, gZMax, gXMin + 1.8, gZMax, 3);
+      addFenceLine(gXMax - 1.8, gZMax, gXMax, gZMax, 3);
+
+      // North end: bamboo overhead vine trellis (竹架瓜棚)
+      for (const tx of [5.25, 7.40, 9.55]) {
+        for (const tz of [-9.55, -7.85]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.044, 1.75, 7), bambooMat);
+          leg.position.set(tx, 0.87, tz);
+          leg.castShadow = true;
+          gardenGroup.add(leg);
+        }
+        const cross = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 1.9, 6), bambooMat);
+        cross.rotation.x = Math.PI / 2;
+        cross.position.set(tx, 1.72, -8.70);
+        gardenGroup.add(cross);
+      }
+      for (const tz of [-9.45, -8.70, -7.95]) {
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 4.5, 6), bambooMat);
+        beam.rotation.z = Math.PI / 2;
+        beam.position.set(7.40, 1.74, tz);
+        gardenGroup.add(beam);
+      }
+      // Trellis vine foliage + white flowers
+      const vineMat = new THREE.MeshStandardMaterial({ color: srgb(0x528030), roughness: 0.86 });
+      const blossomMat = new THREE.MeshStandardMaterial({ color: srgb(0xf4f2e8), roughness: 0.70 });
+      const rndVine = mulberry32(3141);
+      for (let i = 0; i < 24; i++) {
+        const vx = 5.2 + rndVine() * 4.4;
+        const vz = -9.55 + rndVine() * 1.7;
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.24 + rndVine() * 0.14, 10, 8), vineMat);
+        leaf.scale.y = 0.42;
+        leaf.position.set(vx, 1.76 + (rndVine() - 0.5) * 0.10, vz);
+        leaf.castShadow = true;
+        gardenGroup.add(leaf);
+        if (i % 3 === 0) {
+          const fl = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 5), blossomMat);
+          fl.position.set(vx, 1.85, vz);
+          gardenGroup.add(fl);
+        }
+      }
+
+      // 4 Raised Rounded Soil Ridges (菜畦) with varied cabbages, staked eggplants, peppers & leafy greens
+      const cabbageOuterMat = new THREE.MeshStandardMaterial({ color: srgb(0x6da13c), roughness: 0.85 });
+      const cabbageCoreMat = new THREE.MeshStandardMaterial({ color: srgb(0xa3cc66), roughness: 0.85 });
+      const vegLeafMat = new THREE.MeshStandardMaterial({ color: srgb(0x48822b), roughness: 0.85 });
+      const vegBrightMat = new THREE.MeshStandardMaterial({ color: srgb(0x5c9635), roughness: 0.85 });
+      const eggplantMat = new THREE.MeshStandardMaterial({ color: srgb(0x63276e), roughness: 0.42 });
+      const pepperMat = new THREE.MeshStandardMaterial({ color: srgb(0xd43628), roughness: 0.48 });
+      const yellowFlowerMat = new THREE.MeshStandardMaterial({ color: srgb(0xebca3f), roughness: 0.75 });
+      const bedXs = [5.45, 6.75, 8.05, 9.35];
+      const rndBed = mulberry32(7331);
+
+      for (let bi = 0; bi < bedXs.length; bi++) {
+        const bx = bedXs[bi];
+        const bed = new THREE.Mesh(makeRoundedBoxGeo(0.92, 0.16, 5.5, 0.075), gardenSoilMat);
+        bed.position.set(bx, 0.08, -4.15);
+        bed.receiveShadow = true; bed.castShadow = true;
+        gardenGroup.add(bed);
+
+        for (let rz = -6.45; rz <= -1.75; rz += 0.78) {
+          const jx = (rndBed() - 0.5) * 0.08;
+          const jz = (rndBed() - 0.5) * 0.08;
+          if (bi === 0) {
+            // Rosette cabbages (大白菜)
+            const outer = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), cabbageOuterMat);
+            outer.scale.set(1.12, 0.62, 1.12);
+            outer.position.set(bx + jx, 0.22, rz + jz);
+            outer.castShadow = true;
+            const heart = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), cabbageCoreMat);
+            heart.scale.set(0.95, 0.82, 0.95);
+            heart.position.set(bx + jx, 0.27, rz + jz);
+            gardenGroup.add(outer, heart);
+          } else if (bi === 1) {
+            // Staked purple eggplants (紫茄子)
+            const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.62, 5), bambooMat);
+            stake.position.set(bx - 0.08, 0.40, rz);
+            const bush = new THREE.Mesh(new THREE.SphereGeometry(0.23, 10, 8), vegLeafMat);
+            bush.scale.set(1.0, 1.05, 1.0);
+            bush.position.set(bx + jx, 0.32, rz + jz);
+            bush.castShadow = true;
+            const eg = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 6), eggplantMat);
+            eg.scale.y = 1.75;
+            eg.position.set(bx + 0.13, 0.26, rz + 0.09);
+            gardenGroup.add(stake, bush, eg);
+          } else if (bi === 2) {
+            // Red pepper bushes (红辣椒)
+            const bush = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), vegBrightMat);
+            bush.scale.set(1.05, 0.92, 1.05);
+            bush.position.set(bx + jx, 0.28, rz + jz);
+            bush.castShadow = true;
+            gardenGroup.add(bush);
+            for (const pOff of [[0.11, 0.07], [-0.09, -0.08]]) {
+              const pep = new THREE.Mesh(new THREE.SphereGeometry(0.048, 7, 5), pepperMat);
+              pep.scale.y = 1.65;
+              pep.position.set(bx + pOff[0], 0.24, rz + pOff[1]);
+              gardenGroup.add(pep);
+            }
+          } else {
+            // Leafy greens + tiny yellow blossoms (青菜)
+            const bush = new THREE.Mesh(new THREE.SphereGeometry(0.23, 10, 8), vegBrightMat);
+            bush.scale.set(1.1, 0.72, 1.1);
+            bush.position.set(bx + jx, 0.23, rz + jz);
+            bush.castShadow = true;
+            const bl = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 5), yellowFlowerMat);
+            bl.position.set(bx + jx + 0.05, 0.36, rz + jz);
+            gardenGroup.add(bush, bl);
+          }
+        }
+      }
+
+      // Hedge & Footpath Separator #2
+      for (let hz = -9.6; hz <= -1.2; hz += 1.25) {
+        addBush(10.85 + Math.sin(hz * 0.9) * 0.12, hz, 0.68, 0.64);
+      }
+
+      // =========================================================================
+      // 4. RIGHT NEIGHBOR (邻居家屋子 + 小偏间 + 邻居家沃场)
+      // =========================================================================
+      const rightHouse = buildHunanHouse({
+        cx: 15.10, cz: -8.35, W: 6.0, D: 3.5, y0: 0.20, wallH: 2.24, dadoH: 0.74, peakH: 1.62, recessW: 1.72,
+        sideAnnex: { w: 2.35, zMin: -9.85, zMax: -6.45, wallH: 1.76, dadoH: 0.62, peakH: 1.28, atticVent: false, sideSteps: false }
+      });
+      const rightYard = new THREE.Mesh(makeRoundedBoxGeo(7.6, 0.045, 5.2, 0.32), neighborYardMat);
+      rightYard.position.set(15.4, 0.022, -3.35);
+      rightYard.receiveShadow = true;
+      scene.add(rightYard);
+      for (const sx of [12.8, 13.8, 16.9, 17.9]) {
+        const curb = new THREE.Mesh(makeRoundedBoxGeo(0.75, 0.16, 0.34, 0.05), roughStoneMat);
+        curb.position.set(sx, 0.08, -0.78);
+        curb.castShadow = true; curb.receiveShadow = true;
+        scene.add(curb);
+      }
+      addBush(12.2, -1.6, 0.58, 0.54);
+      addBush(18.9, -1.8, 0.62, 0.58);
+      addQTree(20.6, -5.6, 1.08, false);
+
+      // =========================================================================
+      // 5. TEN WATERED RICE PADDIES (田: 2 left cols + 3 right cols, 2 rows)
+      // =========================================================================
+      const bundMat = new THREE.MeshStandardMaterial({ color: srgb(0x5d7839), roughness: 0.94 });
+      const paddyWaterMat = new THREE.MeshStandardMaterial({
+        color: srgb(0x5c8974),
+        roughness: 0.16,
+        metalness: 0.12
+      });
+
+      function makeRiceClumpGeo() {
+        const blades = [];
+        const tiltAngles = [0.24, 0.28, 0.22, 0.26];
+        const yaws = [0.1, 1.65, 3.2, 4.75];
+        for (let b = 0; b < 4; b++) {
+          const g = new THREE.ConeGeometry(0.036, 0.34, 5, 1).toNonIndexed();
+          g.translate(0, 0.17, 0);
+          g.rotateX(tiltAngles[b]);
+          g.rotateY(yaws[b]);
+          blades.push(g);
+        }
+        const totalVerts = blades.reduce((s, g) => s + g.attributes.position.count, 0);
+        const posArr = new Float32Array(totalVerts * 3);
+        const normArr = new Float32Array(totalVerts * 3);
+        let offset = 0;
+        for (const g of blades) {
+          posArr.set(g.attributes.position.array, offset);
+          normArr.set(g.attributes.normal.array, offset);
+          offset += g.attributes.position.array.length;
+        }
+        const merged = new THREE.BufferGeometry();
+        merged.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+        merged.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
+        return merged;
+      }
+
+      const paddyCols = [
+        { cx: -14.8, w: 5.5 },
+        { cx: -8.3, w: 5.5 },
+        { cx: 0.8, w: 5.8 },
+        { cx: 7.5, w: 5.8 },
+        { cx: 14.2, w: 5.8 }
+      ];
+      const paddyRows = [
+        { cz: 5.15, d: 4.4 },
+        { cz: 10.45, d: 4.4 }
+      ];
+
+      const ricePosList = [];
+      const rndRice = mulberry32(9001);
+      const ricePalette = [0x629b31, 0x75aa3c, 0x558829, 0x84b548];
+
+      for (const col of paddyCols) {
+        for (const row of paddyRows) {
+          const px = col.cx, pz = row.cz, pw = col.w, pd = row.d;
+
+          // Rounded grass bunds (田埂) framing each paddy
+          const bThick = 0.42, bH = 0.22;
+          for (const zOff of [-pd / 2, pd / 2]) {
+            const bundH = new THREE.Mesh(makeRoundedBoxGeo(pw + bThick, bH, bThick, 0.09), bundMat);
+            bundH.position.set(px, bH / 2, pz + zOff);
+            bundH.receiveShadow = true; bundH.castShadow = true;
+            scene.add(bundH);
+          }
+          for (const xOff of [-pw / 2, pw / 2]) {
+            const bundV = new THREE.Mesh(makeRoundedBoxGeo(bThick, bH, pd, 0.09), bundMat);
+            bundV.position.set(px + xOff, bH / 2, pz);
+            bundV.receiveShadow = true; bundV.castShadow = true;
+            scene.add(bundV);
+          }
+          // Occasional grass tufts along bund corners
+          addGrassCluster(px - pw / 2 + 0.4, pz - pd / 2, 4, 0.28);
+
+          // Sunlit shallow paddy water surface
+          const water = new THREE.Mesh(new THREE.PlaneGeometry(pw - 0.18, pd - 0.18), paddyWaterMat);
+          water.rotation.x = -Math.PI / 2;
+          water.position.set(px, 0.09, pz);
+          water.receiveShadow = true;
+          scene.add(water);
+
+          // Collect multi-blade rice clump coordinates
+          const xStep = 0.62, zStep = 0.58;
+          for (let rx = px - pw / 2 + 0.58; rx <= px + pw / 2 - 0.58; rx += xStep) {
+            for (let rz = pz - pd / 2 + 0.58; rz <= pz + pd / 2 - 0.58; rz += zStep) {
+              ricePosList.push({
+                x: rx + (rndRice() - 0.5) * 0.18,
+                z: rz + (rndRice() - 0.5) * 0.18,
+                s: 0.90 + rndRice() * 0.40,
+                rotY: rndRice() * Math.PI * 2,
+                hex: ricePalette[Math.floor(rndRice() * ricePalette.length)]
+              });
+            }
+          }
+        }
+      }
+
+      // Single-draw-call InstancedMesh for all 4-blade rice clumps
+      const riceGeo = makeRiceClumpGeo();
+      const riceMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86 });
+      const riceIM = new THREE.InstancedMesh(riceGeo, riceMat, ricePosList.length);
+      riceIM.receiveShadow = true;
+      const rDummy = new THREE.Object3D();
+      const tmpC = new THREE.Color();
+      for (let i = 0; i < ricePosList.length; i++) {
+        const rp = ricePosList[i];
+        rDummy.position.set(rp.x, 0.08, rp.z);
+        rDummy.scale.set(rp.s, rp.s, rp.s);
+        rDummy.rotation.y = rp.rotY;
+        rDummy.updateMatrix();
+        riceIM.setMatrixAt(i, rDummy.matrix);
+        riceIM.setColorAt(i, tmpC.setHex(rp.hex).convertSRGBToLinear());
+      }
+      riceIM.instanceMatrix.needsUpdate = true;
+      if (riceIM.instanceColor) riceIM.instanceColor.needsUpdate = true;
+      scene.add(riceIM);
+
+      // ---------- Finalize Single-Draw-Call InstancedMesh for ALL House Roof Tiles ----------
+      const tileGeo = makeCapsuleTileGeo(0.080, 0.10);
+      const tileMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0.02 });
+      const tilesIM = new THREE.InstancedMesh(tileGeo, tileMat, tileEntries.length);
+      tilesIM.castShadow = true;
+      tilesIM.receiveShadow = true;
+      for (let i = 0; i < tileEntries.length; i++) {
+        tilesIM.setMatrixAt(i, tileEntries[i].matrix);
+        tilesIM.setColorAt(i, tmpC.setHex(tileEntries[i].hex).convertSRGBToLinear());
+      }
+      tilesIM.instanceMatrix.needsUpdate = true;
+      if (tilesIM.instanceColor) tilesIM.instanceColor.needsUpdate = true;
+      scene.add(tilesIM);
+
+      // ---------- North Backdrop Rolling Trees & Perimeter Shrubs ----------
+      const northTreeSpots = [
+        [-19.2, -10.5, 1.35], [-15.2, -12.2, 1.40], [-10.8, -12.0, 1.32],
+        [-6.2, -12.4, 1.48], [-1.5, -12.5, 1.42], [3.5, -12.2, 1.38],
+        [8.4, -12.3, 1.32], [13.5, -12.4, 1.45], [18.6, -12.0, 1.36]
+      ];
+      for (const [tx, tz, ts] of northTreeSpots) addQTree(tx, tz, ts, false);
+
+      for (let bx = -18.5; bx <= 19.5; bx += 2.6) {
+        addBush(bx + 0.4, -11.3 + Math.sin(bx) * 0.25, 1.15, 0.98);
+      }
+
+      // ---------- Dusk / Night Fireflies over the Rice Paddies ----------
+      const fireflyCount = 46;
+      const ffPositions = new Float32Array(fireflyCount * 3);
+      const ffSeeds = [];
+      const rndFF = mulberry32(2026);
+      for (let i = 0; i < fireflyCount; i++) {
+        const fx = -17.0 + rndFF() * 34.0;
+        const fy = 0.55 + rndFF() * 1.35;
+        const fz = 3.2 + rndFF() * 9.5;
+        ffPositions[i * 3] = fx;
+        ffPositions[i * 3 + 1] = fy;
+        ffPositions[i * 3 + 2] = fz;
+        ffSeeds.push({ fx, fy, fz, p: rndFF() * Math.PI * 2 });
+      }
+      const ffGeo = new THREE.BufferGeometry();
+      ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPositions, 3));
+      const ffMat = new THREE.PointsMaterial({
+        color: srgb(0xffe97a),
+        size: 0.22,
+        transparent: true,
+        opacity: 0.0
+      });
+      const fireflies = new THREE.Points(ffGeo, ffMat);
+      scene.add(fireflies);
 
       // ---------- Lighting & Dynamic Time of Day ----------
       const hemiLight = new THREE.HemisphereLight(srgb(0xf5e9d0), srgb(0x5c6342), 0.78);
@@ -1110,32 +1643,29 @@
       const sunLight = new THREE.DirectionalLight(srgb(0xffe2b5), 1.45);
       sunLight.castShadow = true;
       sunLight.shadow.mapSize.set(2048, 2048);
-      sunLight.shadow.camera.left = -12;
-      sunLight.shadow.camera.right = 12;
-      sunLight.shadow.camera.top = 12;
-      sunLight.shadow.camera.bottom = -10;
+      sunLight.shadow.camera.left = -28;
+      sunLight.shadow.camera.right = 28;
+      sunLight.shadow.camera.top = 22;
+      sunLight.shadow.camera.bottom = -22;
       sunLight.shadow.camera.near = 2;
-      sunLight.shadow.camera.far = 48;
+      sunLight.shadow.camera.far = 85;
       sunLight.shadow.bias = -0.0006;
-      sunLight.target.position.set(0.5, 1.0, -0.5);
+      sunLight.target.position.set(0, 0, -1.0);
       scene.add(sunLight);
       scene.add(sunLight.target);
 
       const fillLight = new THREE.DirectionalLight(srgb(0xadc5df), 0.24);
-      fillLight.position.set(12, 9, 10);
+      fillLight.position.set(16, 12, 14);
       scene.add(fillLight);
 
-      const porchLamp = new THREE.PointLight(srgb(0xff9b38), 0, 8.0, 1.7);
-      porchLamp.position.set(mainCenterX, mainY0 + 1.48, recessBackZ + 0.15);
-      scene.add(porchLamp);
-
-      const porchBulb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.055, 8, 8),
-        new THREE.MeshBasicMaterial({ color: srgb(0xffcf82) })
-      );
-      porchBulb.position.set(mainCenterX, mainY0 + 2.08, recessBackZ + 0.22);
-      porchBulb.visible = false;
-      scene.add(porchBulb);
+      // Night warm lights at Grandma's & Neighbors' recessed堂屋 doorways
+      const villageLamps = [];
+      for (const h of [grandmaHouse, leftHouse, rightHouse]) {
+        const lamp = new THREE.PointLight(srgb(0xff9b38), 0, 8.5, 1.6);
+        lamp.position.set(h.cx, h.y0 + 1.45, h.recessBackZ + 0.18);
+        scene.add(lamp);
+        villageLamps.push(lamp);
+      }
 
       const periodEl = document.getElementById('time-period');
       const clockEl = document.getElementById('time-clock');
@@ -1169,43 +1699,46 @@
           const bg = lerpSRGB(0x282538, 0x0b1222, nightT);
           scene.background.copy(bg);
           scene.fog.color.copy(bg);
-          sunLight.position.set(10, 14, 8);
+          sunLight.position.set(14, 18, 12);
           sunLight.color.copy(srgb(0x6b8fd0));
-          sunLight.intensity = 0.45;
+          sunLight.intensity = 0.46;
           hemiLight.color.copy(srgb(0x3a4f7c));
           hemiLight.groundColor.copy(srgb(0x141720));
           hemiLight.intensity = 0.44;
           fillLight.intensity = 0.10;
+          paddyWaterMat.color.copy(srgb(0x28435e));
 
-          porchLamp.intensity = 3.2 * (0.4 + 0.6 * nightT);
-          porchBulb.visible = true;
+          villageLamps.forEach((l, idx) => { l.intensity = (idx === 0 ? 3.2 : 2.3) * (0.4 + 0.6 * nightT); });
           glowMats.forEach(m => { m.emissiveIntensity = 2.2 * (0.4 + 0.6 * nightT); });
+          ffMat.opacity = 0.85 * nightT;
         } else if (h >= 16.5) {
           const t = (h - 16.5) / 2.75;
-          const bg = lerpSRGB(0x9cb38a, 0x625060, t);
+          const bg = lerpSRGB(0x9ab287, 0x625060, t);
           scene.background.copy(bg);
           scene.fog.color.copy(bg);
-          sunLight.position.set(-16 - t * 3, 11 - t * 5.8, 6.2 + t * 1.5);
+          sunLight.position.set(-24 - t * 4, 16 - t * 8.0, 9 + t * 2);
           sunLight.color.copy(lerpSRGB(0xffdeb0, 0xff8644, t));
           sunLight.intensity = 1.40 - t * 0.45;
           hemiLight.color.copy(lerpSRGB(0xf5e9d0, 0xcc8c76, t));
           hemiLight.groundColor.copy(srgb(0x4c4835));
           hemiLight.intensity = 0.72 - t * 0.16;
           fillLight.intensity = 0.22;
+          paddyWaterMat.color.copy(lerpSRGB(0x5c8974, 0x9a7866, t));
 
           const glow = Math.max(0, (h - 17.5) / 1.75);
-          porchLamp.intensity = glow * 1.8;
-          porchBulb.visible = glow > 0.2;
+          villageLamps.forEach(l => { l.intensity = glow * 1.8; });
           glowMats.forEach(m => { m.emissiveIntensity = glow * 1.2; });
+          ffMat.opacity = glow * 0.65;
         } else {
+          // Morning through afternoon: at 14.5h, sun at (-23, 18.5, 8.5) casts diagonal shadow on 偏屋 west roof
           const t = Math.max(0, Math.min(1, (h - 6.0) / 10.5));
-          const bg = lerpSRGB(0xb3c4a4, 0x9cb38a, Math.sin(t * Math.PI));
+          const bg = lerpSRGB(0xb3c4a4, 0x9ab287, Math.sin(t * Math.PI));
           scene.background.copy(bg);
           scene.fog.color.copy(bg);
 
-          const sunX = 14 - t * 36;
-          const sunY = 7.2 + Math.sin(t * Math.PI) * 9.5;
-          const sunZ = 7.2 - Math.abs(t - 0.5) * 4.5;
+          const sunX = 20 - t * 53;
+          const sunY = 11.5 + Math.sin(t * Math.PI) * 14.0;
+          const sunZ = 10.5 - Math.abs(t - 0.5) * 6.0;
           sunLight.position.set(sunX, sunY, sunZ);
           sunLight.color.copy(lerpSRGB(0xffd7a6, 0xffecc9, Math.sin(t * Math.PI)));
           sunLight.intensity = 1.26 + Math.sin(t * Math.PI) * 0.22;
@@ -1213,26 +1746,30 @@
           hemiLight.groundColor.copy(srgb(0x5c6342));
           hemiLight.intensity = 0.78;
           fillLight.intensity = 0.24;
+          paddyWaterMat.color.copy(srgb(0x5c8974));
 
-          porchLamp.intensity = 0;
-          porchBulb.visible = false;
+          villageLamps.forEach(l => { l.intensity = 0; });
           glowMats.forEach(m => { m.emissiveIntensity = 0; });
+          ffMat.opacity = 0;
         }
       }
 
       rangeEl.addEventListener('input', () => applyTimeOfDay(parseFloat(rangeEl.value)));
       tpBtns.forEach(btn => btn.addEventListener('click', () => applyTimeOfDay(parseFloat(btn.dataset.h))));
 
-      // ---------- 360° Smooth Orbit & Zoom Camera Controls ----------
-      const REST_YAW = 0.08;
-      const REST_PITCH = 0.49;
-      const REST_RAD = 14.5;
-      const REST_TARGET = new THREE.Vector3(0.42, 1.36, -0.35);
+      // ---------- Smooth Orbit Camera & Preset Viewpoints ----------
+      const VIEW_PRESETS = {
+        overview: { yaw: 0.02, pitch: 0.61, rad: 38.0, target: new THREE.Vector3(0.4, 0.3, 0.2) },
+        grandma:  { yaw: 0.08, pitch: 0.49, rad: 14.8, target: new THREE.Vector3(-1.55, 1.25, -6.55) },
+        garden:   { yaw: -0.22, pitch: 0.55, rad: 14.6, target: new THREE.Vector3(5.2, 0.7, -4.4) },
+        paddies:  { yaw: 0.16, pitch: 0.44, rad: 21.0, target: new THREE.Vector3(-0.6, 0.3, 6.4) }
+      };
 
-      let camYaw = REST_YAW;
-      let camPitch = REST_PITCH;
-      let camRad = REST_RAD;
-      const camTarget = REST_TARGET.clone();
+      let camYaw = VIEW_PRESETS.overview.yaw;
+      let camPitch = VIEW_PRESETS.overview.pitch;
+      let camRad = VIEW_PRESETS.overview.rad;
+      const camTarget = VIEW_PRESETS.overview.target.clone();
+      let desiredView = null;
       let tourActive = false;
 
       function updateCamera() {
@@ -1246,12 +1783,24 @@
         camera.lookAt(camTarget);
       }
 
+      const viewBtns = Array.from(document.querySelectorAll('.tour-btn[data-view]'));
+      function selectView(name) {
+        const p = VIEW_PRESETS[name];
+        if (!p) return;
+        tourActive = false;
+        document.getElementById('btn-tour').classList.remove('active');
+        desiredView = { yaw: p.yaw, pitch: p.pitch, rad: p.rad, target: p.target.clone() };
+        viewBtns.forEach(b => b.classList.toggle('active', b.dataset.view === name));
+      }
+      viewBtns.forEach(b => b.addEventListener('click', () => selectView(b.dataset.view)));
+
       let dragMode = null;
       let lastX = 0, lastY = 0;
 
       canvas.addEventListener('contextmenu', e => e.preventDefault());
       canvas.addEventListener('pointerdown', e => {
         tourActive = false;
+        desiredView = null;
         document.getElementById('btn-tour').classList.remove('active');
         dragMode = e.button === 2 ? 'pan' : 'orbit';
         lastX = e.clientX;
@@ -1266,7 +1815,7 @@
         lastY = e.clientY;
         if (dragMode === 'orbit') {
           camYaw -= dx * 0.0065;
-          camPitch = Math.max(0.14, Math.min(1.25, camPitch + dy * 0.0055));
+          camPitch = Math.max(0.14, Math.min(1.28, camPitch + dy * 0.0055));
         } else {
           const scale = camRad * 0.0014;
           const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
@@ -1279,25 +1828,19 @@
       canvas.addEventListener('pointerup', () => { dragMode = null; });
       canvas.addEventListener('wheel', e => {
         e.preventDefault();
-        camRad = Math.max(7.0, Math.min(28.0, camRad + e.deltaY * 0.012));
+        desiredView = null;
+        camRad = Math.max(7.5, Math.min(54.0, camRad + e.deltaY * 0.018));
         updateCamera();
       }, { passive: false });
 
       const tourBtn = document.getElementById('btn-tour');
       const resetBtn = document.getElementById('btn-reset');
       tourBtn.addEventListener('click', () => {
+        desiredView = null;
         tourActive = !tourActive;
         tourBtn.classList.toggle('active', tourActive);
       });
-      resetBtn.addEventListener('click', () => {
-        tourActive = false;
-        tourBtn.classList.remove('active');
-        camYaw = REST_YAW;
-        camPitch = REST_PITCH;
-        camRad = REST_RAD;
-        camTarget.copy(REST_TARGET);
-        updateCamera();
-      });
+      resetBtn.addEventListener('click', () => selectView('overview'));
 
       window.addEventListener('resize', () => {
         camera.aspect = window.innerWidth / window.innerHeight;
@@ -1314,14 +1857,53 @@
         const dt = Math.min(0.05, (now - prevTime) / 1000);
         prevTime = now;
 
-        if (tourActive) {
-          camYaw += dt * 0.24;
+        if (desiredView) {
+          const k = Math.min(1, dt * 6.5);
+          camYaw += (desiredView.yaw - camYaw) * k;
+          camPitch += (desiredView.pitch - camPitch) * k;
+          camRad += (desiredView.rad - camRad) * k;
+          camTarget.lerp(desiredView.target, k);
+          updateCamera();
+          if (Math.abs(desiredView.rad - camRad) < 0.05 && camTarget.distanceTo(desiredView.target) < 0.02) {
+            camYaw = desiredView.yaw;
+            camPitch = desiredView.pitch;
+            camRad = desiredView.rad;
+            camTarget.copy(desiredView.target);
+            desiredView = null;
+            updateCamera();
+          }
+        } else if (tourActive) {
+          camYaw += dt * 0.16;
           updateCamera();
         }
-        if (currentHour >= 17.5) {
-          const flick = 0.94 + 0.06 * Math.sin(now * 0.007) * Math.cos(now * 0.013);
-          porchLamp.intensity = (currentHour >= 19.25 ? 3.2 : 1.2) * flick;
+
+        // Cute gentle chicken pecking / bobbing inside 鸡圈
+        const tSec = now * 0.001;
+        for (const ch of chickens) {
+          const peck = Math.max(0, Math.sin(tSec * 3.1 + ch.phase));
+          ch.group.position.y = ch.baseY + peck * 0.035;
+          ch.group.rotation.z = -peck * 0.18;
         }
+
+        // Dusk / Night fireflies drifting above rice paddies
+        if (currentHour >= 17.5) {
+          const posAttr = ffGeo.attributes.position;
+          for (let i = 0; i < ffSeeds.length; i++) {
+            const s = ffSeeds[i];
+            posAttr.setXYZ(
+              i,
+              s.fx + Math.sin(tSec * 0.8 + s.p) * 0.45,
+              s.fy + Math.sin(tSec * 1.4 + s.p * 2) * 0.18,
+              s.fz + Math.cos(tSec * 0.7 + s.p) * 0.45
+            );
+          }
+          posAttr.needsUpdate = true;
+          const flick = 0.94 + 0.06 * Math.sin(now * 0.007) * Math.cos(now * 0.013);
+          villageLamps.forEach((l, idx) => {
+            l.intensity = (currentHour >= 19.25 ? (idx === 0 ? 3.2 : 2.3) : 1.2) * flick;
+          });
+        }
+
         renderer.render(scene, camera);
       }
       requestAnimationFrame(animate);
